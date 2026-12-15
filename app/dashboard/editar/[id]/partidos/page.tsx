@@ -1,4 +1,5 @@
 import { createClient } from "@/lib/supabase-server";
+import { etiquetaGrupo, normalizarEstilo } from "@/lib/grupos";
 import GruposPanel from "./GruposPanel";
 import TablaPosiciones from "../resultados/TablaPosiciones";
 import DescargarTabla from "../resultados/DescargarTabla";
@@ -16,11 +17,12 @@ export default async function PartidosPage({
 
   const { data: campeonato } = await supabase
     .from("campeonatos")
-    .select("nombre, puntos_victoria, puntos_empate, puntos_derrota")
+    .select("nombre, puntos_victoria, puntos_empate, puntos_derrota, estilo_grupos")
     .eq("id", campeonatoId)
     .single();
 
   const nombreCampeonato = campeonato?.nombre ?? "Campeonato";
+  const estiloGrupos = normalizarEstilo(campeonato?.estilo_grupos);
 
   const { data: equipos } = await supabase
     .from("equipos")
@@ -68,6 +70,7 @@ export default async function PartidosPage({
           grupo: e.grupo ?? null,
         }))}
         hayPartidos={(partidosGrupos ?? []).length > 0}
+        estiloGrupos={estiloGrupos}
       />
 
       {grupoNumeros.length > 0 && (
@@ -84,7 +87,9 @@ export default async function PartidosPage({
 
             return (
               <div key={numeroGrupo}>
-                <h3 className="font-semibold text-lg mb-2">Grupo {numeroGrupo}</h3>
+                <h3 className="font-semibold text-lg mb-2">
+                  Grupo {etiquetaGrupo(numeroGrupo, estiloGrupos)}
+                </h3>
 
                 <TablaPosiciones
                   equipos={equiposDelGrupo as any}

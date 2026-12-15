@@ -3,7 +3,13 @@
 import { useEffect, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import SorteoAnimado from "../sorteo/SorteoAnimado";
-import { guardarGrupos, sortearGrupos, generarPartidosGrupos } from "./gruposActions";
+import {
+  guardarGrupos,
+  sortearGrupos,
+  generarPartidosGrupos,
+  guardarEstiloGrupos,
+} from "./gruposActions";
+import { etiquetaGrupo, type EstiloGrupos } from "@/lib/grupos";
 
 type EquipoGrupo = { id: string; nombre: string; grupo: number | null };
 type EquipoAsignado = { id: string; nombre: string; grupo: number };
@@ -20,10 +26,12 @@ export default function GruposPanel({
   campeonatoId,
   equipos,
   hayPartidos,
+  estiloGrupos,
 }: {
   campeonatoId: string;
   equipos: EquipoGrupo[];
   hayPartidos: boolean;
+  estiloGrupos: EstiloGrupos;
 }) {
   const router = useRouter();
 
@@ -34,6 +42,7 @@ export default function GruposPanel({
   const [asignaciones, setAsignaciones] = useState<Record<string, number | null>>(() =>
     mapearAsignaciones(equipos)
   );
+  const [estilo, setEstilo] = useState<EstiloGrupos>(estiloGrupos);
   const [formato, setFormato] = useState("unico");
   const [mensaje, setMensaje] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -47,6 +56,14 @@ export default function GruposPanel({
   useEffect(() => {
     setAsignaciones(mapearAsignaciones(equipos));
   }, [equipos]);
+
+  useEffect(() => {
+    setEstilo(estiloGrupos);
+  }, [estiloGrupos]);
+
+  function nombreGrupo(numero: number): string {
+    return `Grupo ${etiquetaGrupo(numero, estilo)}`;
+  }
 
   // Si se reduce la cantidad de grupos, los equipos que quedaban en un grupo inexistente pasan a "Sin grupo"
   function grupoDe(equipoId: string): number | null {
@@ -80,7 +97,7 @@ export default function GruposPanel({
   const sinGrupoAhora = equipos.filter((e) => grupoDe(e.id) === null).length;
   const sinGrupoGuardado = equipos.filter((e) => e.grupo === null).length;
   const cuposCompletos = listaGrupos.every((g) => ocupadosEn(g) === cupoDe(g));
-  const resumenCupos = listaGrupos.map((g) => `Grupo ${g}: ${cupoDe(g)}`).join(" · ");
+  const resumenCupos = listaGrupos.map((g) => `${nombreGrupo(g)}: ${cupoDe(g)}`).join(" · ");
 
   function claseChip(grupo: number): string {
     const ocupados = ocupadosEn(grupo);
@@ -88,6 +105,23 @@ export default function GruposPanel({
     if (ocupados === cupo) return "bg-green-100 text-green-700";
     if (ocupados > cupo) return "bg-red-100 text-red-700";
     return "bg-zinc-100 text-gray-500";
+  }
+
+  function cambiarEstilo(nuevo: EstiloGrupos) {
+    if (nuevo === estilo) return;
+    setError(null);
+    setMensaje(null);
+    setEstilo(nuevo);
+
+    startTransition(async () => {
+      const resultado = await guardarEstiloGrupos(campeonatoId, nuevo);
+      if (resultado?.error) {
+        setError(resultado.error);
+        setEstilo(estiloGrupos);
+      } else {
+        setMensaje("Nombre de los grupos guardado.");
+      }
+    });
   }
 
   function guardar() {
@@ -153,7 +187,7 @@ export default function GruposPanel({
     // Avisar si algún grupo no coincide con su cupo o si hay equipos sin grupo
     const problemas = listaGrupos
       .filter((g) => guardadosEn(g) !== cupoDe(g))
-      .map((g) => `Grupo ${g}: ${guardadosEn(g)} de ${cupoDe(g)}`);
+      .map((g) => `${nombreGrupo(g)}: ${guardadosEn(g)} de ${cupoDe(g)}`);
 
     if (sinGrupoGuardado > 0) {
       problemas.push(`${sinGrupoGuardado} equipo(s) sin grupo`);
@@ -195,6 +229,36 @@ export default function GruposPanel({
     router.refresh();
   }
 
+  // Fila de un equipo con su selector para moverlo de grupo
+  function filaEquipo(e: EquipoGrupo) {
+    return (
+      <div
+        key={e.id}
+        className="flex items-center justify-between gap-2 border rounded px-3 py-2 bg-white"
+      >
+        <span className="text-sm font-medium truncate">{e.nombre}</span>
+        <select
+          value={grupoDe(e.id) ?? ""}
+          onChange={(ev) => {
+            const valor = ev.target.value;
+            setAsignaciones((prev) => ({
+              ...prev,
+              [e.id]: valor === "" ? null : parseInt(valor, 10),
+            }));
+          }}
+          className="border rounded px-2 py-1 text-sm"
+        >
+          <option value="">Sin grupo</option>
+          {listaGrupos.map((g) => (
+            <option key={g} value={g}>
+              {nombreGrupo(g)} ({ocupadosEn(g)}/{cupoDe(g)})
+            </option>
+          ))}
+        </select>
+      </div>
+    );
+  }
+
   return (
     <>
       <div className="space-y-4 mb-6">
@@ -212,66 +276,89 @@ export default function GruposPanel({
             </p>
           ) : (
             <>
-              <div className="flex items-center gap-2">
-                <label className="text-sm font-medium">Cantidad de grupos</label>
-                <input
-                  type="number"
-                  min={1}
-                  max={equipos.length}
-                  value={numeroGrupos}
-                  onChange={(ev) => {
-                    const n = parseInt(ev.target.value, 10);
-                    if (!isNaN(n)) {
-                      setNumeroGrupos(Math.min(Math.max(n, 1), equipos.length));
-                    }
-                  }}
-                  className="w-20 border rounded px-2 py-1 text-sm"
-                />
-                <span className="text-xs text-gray-400">Sugerencia: {sugerido}</span>
+              <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
+                <div className="flex items-center gap-2">
+                  <label className="text-sm font-medium">Cantidad de grupos</label>
+                  <input
+                    type="number"
+                    min={1}
+                    max={equipos.length}
+                    value={numeroGrupos}
+                    onChange={(ev) => {
+                      const n = parseInt(ev.target.value, 10);
+                      if (!isNaN(n)) {
+                        setNumeroGrupos(Math.min(Math.max(n, 1), equipos.length));
+                      }
+                    }}
+                    className="w-20 border rounded px-2 py-1 text-sm"
+                  />
+                  <span className="text-xs text-gray-400">Sugerencia: {sugerido}</span>
+                </div>
+
+                <div className="flex items-center gap-2">
+                  <span className="text-sm font-medium">Nombrar grupos con</span>
+                  <div className="inline-flex rounded border overflow-hidden text-sm">
+                    <button
+                      type="button"
+                      onClick={() => cambiarEstilo("letras")}
+                      disabled={isPending}
+                      className={`px-3 py-1 ${
+                        estilo === "letras" ? "bg-black text-white" : "bg-white hover:bg-zinc-50"
+                      }`}
+                    >
+                      Letras (A, B)
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => cambiarEstilo("numeros")}
+                      disabled={isPending}
+                      className={`px-3 py-1 border-l ${
+                        estilo === "numeros" ? "bg-black text-white" : "bg-white hover:bg-zinc-50"
+                      }`}
+                    >
+                      Números (1, 2)
+                    </button>
+                  </div>
+                </div>
               </div>
 
               <p className="text-xs text-gray-500">
                 Cupos con {equipos.length} equipos en {numeroGrupos} grupo(s): {resumenCupos}.
               </p>
 
-              <div className="grid sm:grid-cols-2 gap-2">
-                {equiposOrdenados.map((e) => (
-                  <div
-                    key={e.id}
-                    className="flex items-center justify-between gap-2 border rounded px-3 py-2"
-                  >
-                    <span className="text-sm font-medium truncate">{e.nombre}</span>
-                    <select
-                      value={grupoDe(e.id) ?? ""}
-                      onChange={(ev) => {
-                        const valor = ev.target.value;
-                        setAsignaciones((prev) => ({
-                          ...prev,
-                          [e.id]: valor === "" ? null : parseInt(valor, 10),
-                        }));
-                      }}
-                      className="border rounded px-2 py-1 text-sm"
-                    >
-                      <option value="">Sin grupo</option>
-                      {listaGrupos.map((g) => (
-                        <option key={g} value={g}>
-                          Grupo {g} ({ocupadosEn(g)}/{cupoDe(g)})
-                        </option>
-                      ))}
-                    </select>
+              {/* Equipos que todavía no tienen grupo */}
+              {sinGrupoAhora > 0 && (
+                <div className="border rounded-lg p-3 bg-zinc-50 space-y-2">
+                  <div className="flex items-center justify-between">
+                    <span className="text-sm font-semibold">Sin grupo</span>
+                    <span className="text-xs bg-zinc-200 text-gray-600 rounded-full px-2.5 py-1">
+                      {sinGrupoAhora}
+                    </span>
+                  </div>
+                  <div className="grid sm:grid-cols-2 gap-2">
+                    {equiposOrdenados.filter((e) => grupoDe(e.id) === null).map(filaEquipo)}
+                  </div>
+                </div>
+              )}
+
+              {/* Un grupo por columna: A a la izquierda, B a la derecha */}
+              <div className="grid sm:grid-cols-2 gap-3">
+                {listaGrupos.map((g) => (
+                  <div key={g} className="border rounded-lg p-3 space-y-2">
+                    <div className="flex items-center justify-between">
+                      <span className="text-sm font-semibold">{nombreGrupo(g)}</span>
+                      <span className={`text-xs rounded-full px-2.5 py-1 ${claseChip(g)}`}>
+                        {ocupadosEn(g)}/{cupoDe(g)}
+                      </span>
+                    </div>
+                    <div className="space-y-2">
+                      {equiposOrdenados.filter((e) => grupoDe(e.id) === g).map(filaEquipo)}
+                      {ocupadosEn(g) === 0 && (
+                        <p className="text-xs text-gray-400">Todavía no hay equipos en este grupo.</p>
+                      )}
+                    </div>
                   </div>
                 ))}
-              </div>
-
-              <div className="flex flex-wrap gap-2 text-xs">
-                {listaGrupos.map((g) => (
-                  <span key={g} className={`rounded-full px-2.5 py-1 ${claseChip(g)}`}>
-                    Grupo {g}: {ocupadosEn(g)}/{cupoDe(g)}
-                  </span>
-                ))}
-                <span className="bg-zinc-100 text-gray-500 rounded-full px-2.5 py-1">
-                  Sin grupo: {sinGrupoAhora}
-                </span>
               </div>
 
               {!cuposCompletos && (

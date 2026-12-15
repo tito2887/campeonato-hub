@@ -57,6 +57,40 @@ function refrescar(campeonatoId: string) {
   revalidatePath(`/campeonatos/${campeonatoId}`);
 }
 
+// Guarda cómo se nombran los grupos en este campeonato: con letras (A, B) o con números (1, 2).
+export async function guardarEstiloGrupos(campeonatoId: string, estilo: string) {
+  const supabase = await createClient();
+
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  if (!user) {
+    return { error: "No autorizado" };
+  }
+
+  if (estilo !== "letras" && estilo !== "numeros") {
+    return { error: "Estilo de grupos no válido." };
+  }
+
+  const { data, error } = await supabase
+    .from("campeonatos")
+    .update({ estilo_grupos: estilo })
+    .eq("id", campeonatoId)
+    .select("id");
+
+  if (error) {
+    return { error: `No se pudo guardar el nombre de los grupos: ${error.message}` };
+  }
+
+  if (!data || data.length === 0) {
+    return { error: "No se pudo guardar el nombre de los grupos (sin permiso)." };
+  }
+
+  refrescar(campeonatoId);
+  return { success: true };
+}
+
 // Paso 1 (manual): guarda en qué grupo quedó cada equipo.
 // Si algún grupo cambió, borra los partidos de la fase de grupos porque ya no coinciden.
 export async function guardarGrupos(
