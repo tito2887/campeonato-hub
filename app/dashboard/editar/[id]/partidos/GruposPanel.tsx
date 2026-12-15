@@ -27,7 +27,7 @@ export default function GruposPanel({
 }) {
   const router = useRouter();
 
-  const sugerido = equipos.length <= 10 ? 1 : equipos.length <= 24 ? 2 : 4;
+  const sugerido = equipos.length <= 10 ? 1 : equipos.length <= 28 ? 2 : 4;
   const maxGuardado = Math.max(0, ...equipos.map((e) => e.grupo ?? 0));
 
   const [numeroGrupos, setNumeroGrupos] = useState(maxGuardado > 0 ? maxGuardado : sugerido);
@@ -58,6 +58,37 @@ export default function GruposPanel({
   const nadaGuardado = equipos.every((e) => e.grupo === null);
   const equiposOrdenados = [...equipos].sort((a, b) => a.nombre.localeCompare(b.nombre));
   const listaGrupos = Array.from({ length: numeroGrupos }, (_, i) => i + 1);
+
+  // Cupos: los equipos se reparten entre los grupos y los primeros grupos reciben el equipo extra.
+  // Ejemplos: 24 equipos en 2 grupos = 12 y 12; 26 equipos en 2 grupos = 13 y 13; 25 equipos en 2 grupos = 13 y 12.
+  const cupoBase = Math.floor(equipos.length / numeroGrupos);
+  const cupoExtra = equipos.length % numeroGrupos;
+
+  function cupoDe(grupo: number): number {
+    return grupo <= cupoExtra ? cupoBase + 1 : cupoBase;
+  }
+
+  function ocupadosEn(grupo: number): number {
+    return equipos.filter((e) => grupoDe(e.id) === grupo).length;
+  }
+
+  // Lo que está guardado en la base de datos (lo que usa "Generar partidos")
+  function guardadosEn(grupo: number): number {
+    return equipos.filter((e) => e.grupo === grupo).length;
+  }
+
+  const sinGrupoAhora = equipos.filter((e) => grupoDe(e.id) === null).length;
+  const sinGrupoGuardado = equipos.filter((e) => e.grupo === null).length;
+  const cuposCompletos = listaGrupos.every((g) => ocupadosEn(g) === cupoDe(g));
+  const resumenCupos = listaGrupos.map((g) => `Grupo ${g}: ${cupoDe(g)}`).join(" · ");
+
+  function claseChip(grupo: number): string {
+    const ocupados = ocupadosEn(grupo);
+    const cupo = cupoDe(grupo);
+    if (ocupados === cupo) return "bg-green-100 text-green-700";
+    if (ocupados > cupo) return "bg-red-100 text-red-700";
+    return "bg-zinc-100 text-gray-500";
+  }
 
   function guardar() {
     setError(null);
@@ -118,6 +149,24 @@ export default function GruposPanel({
   function generar() {
     setError(null);
     setMensaje(null);
+
+    // Avisar si algún grupo no coincide con su cupo o si hay equipos sin grupo
+    const problemas = listaGrupos
+      .filter((g) => guardadosEn(g) !== cupoDe(g))
+      .map((g) => `Grupo ${g}: ${guardadosEn(g)} de ${cupoDe(g)}`);
+
+    if (sinGrupoGuardado > 0) {
+      problemas.push(`${sinGrupoGuardado} equipo(s) sin grupo`);
+    }
+
+    if (
+      problemas.length > 0 &&
+      !window.confirm(
+        `Los grupos no coinciden con sus cupos (${problemas.join("; ")}). ¿Generar los partidos de todos modos?`
+      )
+    ) {
+      return;
+    }
 
     if (
       hayPartidos &&
@@ -181,6 +230,10 @@ export default function GruposPanel({
                 <span className="text-xs text-gray-400">Sugerencia: {sugerido}</span>
               </div>
 
+              <p className="text-xs text-gray-500">
+                Cupos con {equipos.length} equipos en {numeroGrupos} grupo(s): {resumenCupos}.
+              </p>
+
               <div className="grid sm:grid-cols-2 gap-2">
                 {equiposOrdenados.map((e) => (
                   <div
@@ -202,7 +255,7 @@ export default function GruposPanel({
                       <option value="">Sin grupo</option>
                       {listaGrupos.map((g) => (
                         <option key={g} value={g}>
-                          Grupo {g}
+                          Grupo {g} ({ocupadosEn(g)}/{cupoDe(g)})
                         </option>
                       ))}
                     </select>
@@ -210,16 +263,23 @@ export default function GruposPanel({
                 ))}
               </div>
 
-              <div className="flex flex-wrap gap-2 text-xs text-gray-500">
+              <div className="flex flex-wrap gap-2 text-xs">
                 {listaGrupos.map((g) => (
-                  <span key={g} className="bg-zinc-100 rounded-full px-2.5 py-1">
-                    Grupo {g}: {equipos.filter((e) => grupoDe(e.id) === g).length}
+                  <span key={g} className={`rounded-full px-2.5 py-1 ${claseChip(g)}`}>
+                    Grupo {g}: {ocupadosEn(g)}/{cupoDe(g)}
                   </span>
                 ))}
-                <span className="bg-zinc-100 rounded-full px-2.5 py-1">
-                  Sin grupo: {equipos.filter((e) => grupoDe(e.id) === null).length}
+                <span className="bg-zinc-100 text-gray-500 rounded-full px-2.5 py-1">
+                  Sin grupo: {sinGrupoAhora}
                 </span>
               </div>
+
+              {!cuposCompletos && (
+                <p className="text-xs text-amber-600">
+                  Hay grupos que todavía no coinciden con su cupo (verde = completo, rojo = se pasa
+                  del cupo).
+                </p>
+              )}
 
               <div className="flex flex-wrap items-center gap-2 pt-1">
                 <button
@@ -248,7 +308,7 @@ export default function GruposPanel({
           <div>
             <h3 className="font-semibold text-lg">2. Generar partidos</h3>
             <p className="text-sm text-gray-500">
-              Crea las fechas de cada grupo con los equipos ya asignados.
+              Crea las jornadas de cada grupo con los equipos ya asignados.
             </p>
           </div>
 
