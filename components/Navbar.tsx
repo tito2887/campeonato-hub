@@ -22,14 +22,22 @@ export default async function Navbar() {
   }
 
   return (
-    <nav className="border-b bg-white sticky top-0 z-50">
-      <div className="max-w-5xl mx-auto px-6 py-4 flex items-center justify-between">
-        <Link href="/" className="font-bold text-lg whitespace-nowrap">
-          Campeonato Hub
-        </Link>
+    <header className="sticky top-0 z-50 bg-white shadow-sm">
+      <div className="h-1 bg-linear-to-r from-emerald-600 via-yellow-400 to-orange-500" />
 
-        <NavbarMenu logueado={!!user} nombre={nombre} />
-      </div>
-    </nav>
+      <nav className="border-b border-emerald-100">
+        <div className="max-w-5xl mx-auto px-4 sm:px-6 py-3 flex items-center justify-between">
+          <Link
+            href={user ? "/dashboard" : "/"}
+            className="flex items-center gap-2 font-extrabold text-lg whitespace-nowrap text-emerald-800"
+          >
+            <span aria-hidden="true">⚽</span>
+            <span>Campeonato Hub</span>
+          </Link>
+
+          <NavbarMenu logueado={!!user} nombre={nombre} />
+        </div>
+      </nav>
+    </header>
   );
 }
