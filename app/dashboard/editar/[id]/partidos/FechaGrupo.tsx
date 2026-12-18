@@ -24,18 +24,21 @@ type PartidoFecha = {
   jornada: number | null;
 };
 
+// El escudo se muestra COMPLETO (object-contain), sin recortar los bordes
 function EscudoMini({ equipo }: { equipo: EquipoRef }) {
   if (equipo?.escudo_url) {
     return (
-      <img
-        src={equipo.escudo_url}
-        alt={equipo.nombre}
-        className="w-8 h-8 rounded-full object-cover"
-      />
+      <span className="w-9 h-9 shrink-0 inline-flex items-center justify-center rounded-md bg-white border border-zinc-200 overflow-hidden">
+        <img
+          src={equipo.escudo_url}
+          alt={equipo.nombre}
+          className="w-full h-full object-contain p-0.5"
+        />
+      </span>
     );
   }
   return (
-    <span className="w-8 h-8 rounded-full bg-zinc-200 text-zinc-500 text-[9px] inline-flex items-center justify-center">
+    <span className="w-9 h-9 shrink-0 rounded-md bg-zinc-100 border border-zinc-200 text-zinc-400 text-[9px] inline-flex items-center justify-center">
       S/E
     </span>
   );
@@ -99,25 +102,25 @@ export default function FechaGrupo({
   }
 
   return (
-    <div className="border rounded-lg overflow-hidden mb-3">
+    <div className="border border-emerald-100 rounded-lg overflow-hidden mb-3">
       <button
         onClick={() => setAbierto((v) => !v)}
-        className="w-full flex items-center justify-between px-4 py-3 bg-zinc-50 hover:bg-zinc-100 text-left"
+        className="w-full flex items-center justify-between px-4 py-3 bg-emerald-50 hover:bg-emerald-100 text-left"
       >
-        <span className="text-sm font-semibold text-zinc-700">Fecha {numeroJornada}</span>
+        <span className="text-sm font-bold text-emerald-900">Fecha {numeroJornada}</span>
         <span className="flex items-center gap-3">
-          <span className="text-xs text-zinc-500">
+          <span className="text-xs text-emerald-800/70">
             {partidos.length} partido{partidos.length !== 1 ? "s" : ""} · {jugados}/{partidos.length} jugados
           </span>
-          <span className="text-lg leading-none text-zinc-400">{abierto ? "−" : "+"}</span>
+          <span className="text-lg leading-none text-emerald-700">{abierto ? "−" : "+"}</span>
         </span>
       </button>
 
       {abierto && (
-        <div className="border-t">
+        <div className="border-t border-emerald-100">
           <div ref={refImagen} className="bg-white">
-            <div className="bg-zinc-900 text-white px-4 py-3">
-              <p className="text-[10px] uppercase tracking-wider text-zinc-400">
+            <div className="bg-emerald-800 text-white px-4 py-3">
+              <p className="text-[10px] uppercase tracking-wider text-emerald-200">
                 {nombreCampeonato} · Grupo {numeroGrupo}
               </p>
               <p className="font-bold text-base">Fecha {numeroJornada}</p>
@@ -137,11 +140,13 @@ export default function FechaGrupo({
                     </div>
 
                     {partido.jugado ? (
-                      <span className="text-sm font-bold px-3 whitespace-nowrap">
+                      <span className="mx-2 text-sm font-bold px-3 py-0.5 rounded bg-emerald-600 text-white whitespace-nowrap">
                         {partido.gol_local} - {partido.gol_visitante}
                       </span>
                     ) : (
-                      <span className="text-[11px] text-gray-400 font-semibold px-3">VS</span>
+                      <span className="mx-2 text-[11px] text-zinc-500 font-semibold px-2 py-0.5 rounded bg-zinc-100">
+                        VS
+                      </span>
                     )}
 
                     <div className="flex items-center gap-2 flex-1 text-left">
@@ -182,7 +187,7 @@ export default function FechaGrupo({
             })}
           </div>
 
-          <div className="bg-zinc-50 px-4 py-2.5 flex items-center justify-between">
+          <div className="bg-emerald-50/50 px-4 py-2.5 flex items-center justify-between">
             {!confirmandoEliminar ? (
               <button
                 onClick={() => setConfirmandoEliminar(true)}
@@ -212,13 +217,13 @@ export default function FechaGrupo({
             <button
               onClick={descargar}
               disabled={descargando}
-              className="text-xs bg-black text-white px-4 py-1.5 rounded-full hover:bg-zinc-800 disabled:opacity-50"
+              className="text-xs bg-emerald-700 text-white px-4 py-1.5 rounded-full hover:bg-emerald-800 disabled:opacity-50"
             >
               {descargando ? "Generando..." : "Descargar imagen"}
             </button>
           </div>
 
-          <div className="p-3 space-y-2 border-t bg-white">
+          <div className="p-3 space-y-2 border-t border-emerald-100 bg-white">
             <p className="text-xs font-semibold text-gray-500 mb-1">Editar partidos de esta fecha</p>
             {partidos.map((partido) => (
               <ResultadoForm
