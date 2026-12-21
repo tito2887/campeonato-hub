@@ -29,12 +29,12 @@ export type PartidoPublico = {
 
 type Pestana = "tabla" | "resultados" | "proximos" | "eliminatoria" | "equipos";
 
-const PESTANAS: { id: Pestana; texto: string }[] = [
-  { id: "tabla", texto: "Tabla" },
-  { id: "resultados", texto: "Resultados" },
-  { id: "proximos", texto: "Próximos" },
-  { id: "eliminatoria", texto: "Eliminatoria" },
-  { id: "equipos", texto: "Equipos" },
+const PESTANAS: { id: Pestana; texto: string; icono: string }[] = [
+  { id: "tabla", texto: "Tabla", icono: "📊" },
+  { id: "resultados", texto: "Resultados", icono: "✅" },
+  { id: "proximos", texto: "Próximos", icono: "📅" },
+  { id: "eliminatoria", texto: "Eliminatoria", icono: "🏆" },
+  { id: "equipos", texto: "Equipos", icono: "👥" },
 ];
 
 const SEGUNDOS_ACTUALIZACION = 60;
@@ -85,9 +85,18 @@ function compararPorDiaYHora(a: PartidoPublico, b: PartidoPublico): number {
   return a.hora.localeCompare(b.hora);
 }
 
+// Grupo 1 -> "A" si el campeonato usa letras; si no, "1"
+function nombreGrupo(numero: number, estilo: string | null | undefined): string {
+  if (estilo === "letras" && numero >= 1 && numero <= 26) {
+    return `Grupo ${String.fromCharCode(64 + numero)}`;
+  }
+  return `Grupo ${numero}`;
+}
+
 // ---------- piezas pequeñas ----------
 
-function Escudo({ equipo, tam = 28 }: { equipo?: EquipoPublico; tam?: number }) {
+// El escudo se ve completo (object-contain), sin recortar, dentro de una cajita blanca
+function Escudo({ equipo, tam = 32 }: { equipo?: EquipoPublico; tam?: number }) {
   const estilo = { width: tam, height: tam };
   if (equipo?.escudo) {
     return (
@@ -96,14 +105,14 @@ function Escudo({ equipo, tam = 28 }: { equipo?: EquipoPublico; tam?: number }) 
         src={equipo.escudo}
         alt=""
         style={estilo}
-        className="rounded-full object-cover shrink-0 bg-zinc-100"
+        className="rounded-md object-contain shrink-0 bg-white border border-zinc-200 p-0.5"
       />
     );
   }
   return (
     <span
       style={estilo}
-      className="rounded-full bg-zinc-200 text-zinc-500 text-[10px] font-semibold flex items-center justify-center shrink-0"
+      className="rounded-md bg-emerald-100 text-emerald-700 text-[10px] font-bold flex items-center justify-center shrink-0"
     >
       {(equipo?.nombre ?? "?").slice(0, 2).toUpperCase()}
     </span>
@@ -112,7 +121,8 @@ function Escudo({ equipo, tam = 28 }: { equipo?: EquipoPublico; tam?: number }) 
 
 function Vacio({ texto }: { texto: string }) {
   return (
-    <div className="bg-white border border-dashed border-zinc-300 rounded-xl p-8 text-center text-sm text-zinc-500">
+    <div className="bg-white border border-dashed border-emerald-300 rounded-2xl p-8 text-center text-sm text-zinc-500">
+      <div className="text-3xl mb-2">⚽</div>
       {texto}
     </div>
   );
@@ -121,11 +131,11 @@ function Vacio({ texto }: { texto: string }) {
 function TarjetaPartido({
   partido,
   mapa,
-  mostrarGrupo,
+  etiquetaGrupo,
 }: {
   partido: PartidoPublico;
   mapa: Map<string, EquipoPublico>;
-  mostrarGrupo: boolean;
+  etiquetaGrupo: string | null;
 }) {
   const local = mapa.get(partido.localId);
   const visitante = mapa.get(partido.visitanteId);
@@ -146,30 +156,32 @@ function TarjetaPartido({
   const hora = formatoHora(partido.hora);
 
   return (
-    <div className="bg-white border border-zinc-200 rounded-xl px-3 py-3">
+    <div className="bg-white border border-zinc-200 rounded-2xl px-3 py-3 shadow-sm">
       <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2">
         <div
           className={`flex items-center justify-end gap-2 text-sm text-right ${
-            ganadorId === partido.localId ? "font-bold" : ""
+            ganadorId === partido.localId ? "font-bold text-emerald-800" : ""
           }`}
         >
           <span className="truncate">{local?.nombre ?? "Por definir"}</span>
           <Escudo equipo={local} />
         </div>
 
-        <div className="min-w-[64px] text-center">
+        <div className="min-w-[68px] text-center">
           {partido.jugado ? (
-            <span className="inline-block bg-zinc-900 text-white text-base font-bold rounded-lg px-3 py-1 tabular-nums">
+            <span className="inline-block bg-emerald-700 text-white text-base font-bold rounded-lg px-3 py-1 tabular-nums">
               {partido.golLocal ?? 0} - {partido.golVisitante ?? 0}
             </span>
           ) : (
-            <span className="inline-block text-xs text-zinc-500 font-medium">vs</span>
+            <span className="inline-block bg-amber-100 text-amber-800 text-xs font-bold rounded-lg px-3 py-1">
+              vs
+            </span>
           )}
         </div>
 
         <div
           className={`flex items-center gap-2 text-sm ${
-            ganadorId === partido.visitanteId ? "font-bold" : ""
+            ganadorId === partido.visitanteId ? "font-bold text-emerald-800" : ""
           }`}
         >
           <Escudo equipo={visitante} />
@@ -178,11 +190,15 @@ function TarjetaPartido({
       </div>
 
       <div className="mt-2 flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-xs text-zinc-500">
-        {mostrarGrupo && partido.grupo !== null && <span>Grupo {partido.grupo}</span>}
+        {etiquetaGrupo && (
+          <span className="bg-emerald-50 text-emerald-700 rounded-full px-2 py-0.5 font-medium">
+            {etiquetaGrupo}
+          </span>
+        )}
         {partido.llave && <span>{partido.llave}</span>}
         {!partido.jugado && (
           <span className="capitalize">
-            {dia ? `${dia}${hora ? ` · ${hora}` : ""}` : "Día y hora por definir"}
+            📅 {dia ? `${dia}${hora ? ` · ${hora}` : ""}` : "Día y hora por definir"}
           </span>
         )}
         {partido.jugado && dia && <span className="capitalize">{dia}</span>}
@@ -204,14 +220,12 @@ function TablaDelGrupo({
   mapa: Map<string, EquipoPublico>;
 }) {
   return (
-    <div className="bg-white border border-zinc-200 rounded-xl overflow-hidden">
-      <div className="px-4 py-2 bg-zinc-50 border-b border-zinc-200 text-sm font-semibold">
-        {titulo}
-      </div>
+    <div className="bg-white border border-zinc-200 rounded-2xl overflow-hidden shadow-sm">
+      <div className="px-4 py-2.5 bg-emerald-700 text-white text-sm font-bold">{titulo}</div>
       <div className="overflow-x-auto">
         <table className="w-full text-sm">
           <thead>
-            <tr className="text-xs text-zinc-500 border-b border-zinc-100">
+            <tr className="text-xs text-zinc-500 border-b border-zinc-100 bg-zinc-50">
               <th className="py-2 pl-3 pr-1 text-left w-8">#</th>
               <th className="py-2 text-left">Equipo</th>
               <th className="py-2 px-1 text-center">PJ</th>
@@ -221,7 +235,7 @@ function TablaDelGrupo({
               <th className="py-2 px-1 text-center hidden sm:table-cell">GF</th>
               <th className="py-2 px-1 text-center hidden sm:table-cell">GC</th>
               <th className="py-2 px-1 text-center">DIF</th>
-              <th className="py-2 pl-1 pr-3 text-center font-bold text-zinc-800">Pts</th>
+              <th className="py-2 pl-1 pr-3 text-center font-bold text-emerald-800">Pts</th>
             </tr>
           </thead>
           <tbody>
@@ -229,14 +243,14 @@ function TablaDelGrupo({
               <tr
                 key={fila.equipoId}
                 className={`border-b border-zinc-100 last:border-0 ${
-                  indice === 0 ? "bg-green-50" : ""
+                  indice === 0 ? "bg-emerald-50" : ""
                 }`}
               >
                 <td className="py-2 pl-3 pr-1 text-zinc-500 tabular-nums">{indice + 1}</td>
                 <td className="py-2">
                   <div className="flex items-center gap-2">
-                    <Escudo equipo={mapa.get(fila.equipoId)} tam={24} />
-                    <span className="font-medium truncate max-w-[140px] sm:max-w-none">
+                    <Escudo equipo={mapa.get(fila.equipoId)} tam={30} />
+                    <span className="font-medium truncate max-w-[130px] sm:max-w-none">
                       {fila.nombre}
                     </span>
                   </div>
@@ -248,7 +262,9 @@ function TablaDelGrupo({
                 <td className="py-2 px-1 text-center tabular-nums hidden sm:table-cell">{fila.gf}</td>
                 <td className="py-2 px-1 text-center tabular-nums hidden sm:table-cell">{fila.gc}</td>
                 <td className="py-2 px-1 text-center tabular-nums">{fila.dif}</td>
-                <td className="py-2 pl-1 pr-3 text-center font-bold tabular-nums">{fila.pts}</td>
+                <td className="py-2 pl-1 pr-3 text-center font-bold tabular-nums text-emerald-800">
+                  {fila.pts}
+                </td>
               </tr>
             ))}
           </tbody>
@@ -265,11 +281,13 @@ export default function VistaPublica({
   puntos,
   equipos,
   partidos,
+  estiloGrupos,
 }: {
   campeonato: { nombre: string; descripcion: string | null; socio: string | null };
   puntos: { puntos_victoria: number; puntos_empate: number; puntos_derrota: number };
   equipos: EquipoPublico[];
   partidos: PartidoPublico[];
+  estiloGrupos?: string | null;
 }) {
   const router = useRouter();
   const [pestana, setPestana] = useState<Pestana>("tabla");
@@ -343,6 +361,9 @@ export default function VistaPublica({
     window.open(`https://wa.me/?text=${encodeURIComponent(texto)}`, "_blank", "noopener");
   }
 
+  const etiquetaDe = (g: number | null): string | null =>
+    g !== null && gruposNumeros.length > 1 ? nombreGrupo(g, estiloGrupos) : null;
+
   const mostrarFiltroGrupo =
     gruposNumeros.length > 1 && (pestana === "tabla" || pestana === "resultados" || pestana === "proximos");
   const mostrarFiltroEquipo = pestana === "resultados" || pestana === "proximos";
@@ -365,51 +386,55 @@ export default function VistaPublica({
   const gruposVisibles = grupoFiltro === null ? gruposNumeros : [grupoFiltro];
 
   return (
-    <main className="min-h-screen bg-zinc-50 pb-16">
+    <main className="min-h-screen bg-emerald-50/40 pb-16">
       {/* Encabezado */}
-      <header className="bg-gradient-to-br from-zinc-900 to-zinc-700 text-white">
+      <header className="bg-linear-to-br from-emerald-800 via-emerald-600 to-green-500 text-white">
         <div className="max-w-3xl mx-auto px-4 pt-8 pb-6">
-          <h1 className="text-2xl sm:text-3xl font-bold leading-tight">{campeonato.nombre}</h1>
+          <p className="text-xs font-semibold uppercase tracking-wide text-emerald-100">
+            ⚽ Campeonato
+          </p>
+          <h1 className="text-2xl sm:text-3xl font-bold leading-tight mt-1">{campeonato.nombre}</h1>
           {campeonato.descripcion && (
-            <p className="text-sm text-zinc-300 mt-1">{campeonato.descripcion}</p>
+            <p className="text-sm text-emerald-50 mt-1">{campeonato.descripcion}</p>
           )}
           <div className="flex flex-wrap gap-2 mt-4 text-xs">
-            <span className="bg-white/10 rounded-full px-3 py-1">{equipos.length} equipos</span>
-            <span className="bg-white/10 rounded-full px-3 py-1">
-              {jugados} de {partidos.length} partidos jugados
+            <span className="bg-white/20 rounded-full px-3 py-1">👥 {equipos.length} equipos</span>
+            <span className="bg-white/20 rounded-full px-3 py-1">
+              ✅ {jugados} de {partidos.length} partidos jugados
             </span>
-            <span className="bg-white/10 rounded-full px-3 py-1">Se actualiza solo</span>
+            <span className="bg-white/20 rounded-full px-3 py-1">🔄 Se actualiza solo</span>
           </div>
           <div className="flex flex-wrap gap-2 mt-4">
             <button
               onClick={copiarEnlace}
-              className="bg-white text-zinc-900 text-sm font-medium rounded-full px-4 py-2 hover:bg-zinc-100"
+              className="bg-white text-emerald-800 text-sm font-semibold rounded-full px-4 py-2 hover:bg-emerald-50"
             >
-              {copiado ? "¡Enlace copiado!" : "Copiar enlace"}
+              {copiado ? "¡Enlace copiado!" : "🔗 Copiar enlace"}
             </button>
             <button
               onClick={compartirWhatsApp}
-              className="bg-green-500 text-white text-sm font-medium rounded-full px-4 py-2 hover:bg-green-600"
+              className="bg-yellow-400 text-zinc-900 text-sm font-semibold rounded-full px-4 py-2 hover:bg-yellow-300"
             >
-              Compartir por WhatsApp
+              💬 Compartir por WhatsApp
             </button>
           </div>
         </div>
       </header>
 
       {/* Pestañas */}
-      <nav className="sticky top-0 z-10 bg-white/95 backdrop-blur border-b border-zinc-200">
-        <div className="max-w-3xl mx-auto px-2 flex gap-1 overflow-x-auto">
+      <nav className="bg-white border-b border-emerald-100 shadow-sm">
+        <div className="max-w-3xl mx-auto px-3 py-2 flex gap-2 overflow-x-auto">
           {PESTANAS.map((p) => (
             <button
               key={p.id}
               onClick={() => setPestana(p.id)}
-              className={`whitespace-nowrap px-4 py-3 text-sm font-medium border-b-2 ${
+              className={`whitespace-nowrap rounded-full px-4 py-2 text-sm font-semibold transition ${
                 pestana === p.id
-                  ? "border-zinc-900 text-zinc-900"
-                  : "border-transparent text-zinc-500 hover:text-zinc-800"
+                  ? "bg-emerald-600 text-white shadow"
+                  : "bg-emerald-50 text-emerald-800 hover:bg-emerald-100"
               }`}
             >
+              <span className="mr-1">{p.icono}</span>
               {p.texto}
             </button>
           ))}
@@ -424,9 +449,9 @@ export default function VistaPublica({
               <div className="flex flex-wrap gap-1">
                 <button
                   onClick={() => setGrupoFiltro(null)}
-                  className={`text-xs rounded-full px-3 py-1.5 border ${
+                  className={`text-xs rounded-full px-3 py-1.5 border font-medium ${
                     grupoFiltro === null
-                      ? "bg-zinc-900 text-white border-zinc-900"
+                      ? "bg-emerald-600 text-white border-emerald-600"
                       : "bg-white text-zinc-600 border-zinc-300"
                   }`}
                 >
@@ -436,13 +461,13 @@ export default function VistaPublica({
                   <button
                     key={g}
                     onClick={() => setGrupoFiltro(g)}
-                    className={`text-xs rounded-full px-3 py-1.5 border ${
+                    className={`text-xs rounded-full px-3 py-1.5 border font-medium ${
                       grupoFiltro === g
-                        ? "bg-zinc-900 text-white border-zinc-900"
+                        ? "bg-emerald-600 text-white border-emerald-600"
                         : "bg-white text-zinc-600 border-zinc-300"
                     }`}
                   >
-                    Grupo {g}
+                    {nombreGrupo(g, estiloGrupos)}
                   </button>
                 ))}
               </div>
@@ -487,7 +512,14 @@ export default function VistaPublica({
                     })),
                   puntos
                 );
-                return <TablaDelGrupo key={g} titulo={`Grupo ${g}`} filas={filas} mapa={mapa} />;
+                return (
+                  <TablaDelGrupo
+                    key={g}
+                    titulo={nombreGrupo(g, estiloGrupos)}
+                    filas={filas}
+                    mapa={mapa}
+                  />
+                );
               })}
               <p className="text-xs text-zinc-500">
                 PJ: partidos jugados · G: ganados · E: empatados · P: perdidos · GF: goles a favor ·
@@ -504,7 +536,7 @@ export default function VistaPublica({
             <div className="space-y-5">
               {resultados.map((bloque) => (
                 <section key={bloque.jornada}>
-                  <h2 className="text-sm font-semibold text-zinc-700 mb-2">
+                  <h2 className="text-sm font-bold text-emerald-800 mb-2">
                     {bloque.jornada > 0 ? `Jornada ${bloque.jornada}` : "Partidos"}
                   </h2>
                   <div className="space-y-2">
@@ -513,7 +545,7 @@ export default function VistaPublica({
                         key={p.id}
                         partido={p}
                         mapa={mapa}
-                        mostrarGrupo={gruposNumeros.length > 1}
+                        etiquetaGrupo={etiquetaDe(p.grupo)}
                       />
                     ))}
                   </div>
@@ -530,7 +562,7 @@ export default function VistaPublica({
             <div className="space-y-5">
               {proximosVisibles.map((bloque) => (
                 <section key={bloque.jornada}>
-                  <h2 className="text-sm font-semibold text-zinc-700 mb-2">
+                  <h2 className="text-sm font-bold text-emerald-800 mb-2">
                     {bloque.jornada > 0 ? `Jornada ${bloque.jornada}` : "Partidos"}
                   </h2>
                   <div className="space-y-2">
@@ -539,7 +571,7 @@ export default function VistaPublica({
                         key={p.id}
                         partido={p}
                         mapa={mapa}
-                        mostrarGrupo={gruposNumeros.length > 1}
+                        etiquetaGrupo={etiquetaDe(p.grupo)}
                       />
                     ))}
                   </div>
@@ -548,7 +580,7 @@ export default function VistaPublica({
               {!verTodosProximos && proximos.length > 2 && (
                 <button
                   onClick={() => setVerTodosProximos(true)}
-                  className="w-full text-sm border border-zinc-300 bg-white rounded-xl py-2 hover:bg-zinc-50"
+                  className="w-full text-sm font-semibold border border-emerald-300 text-emerald-800 bg-white rounded-xl py-2 hover:bg-emerald-50"
                 >
                   Ver todas las jornadas pendientes
                 </button>
@@ -564,13 +596,13 @@ export default function VistaPublica({
             <div className="space-y-5">
               {fasesEliminatoria.map((fase) => (
                 <section key={fase}>
-                  <h2 className="text-sm font-semibold text-zinc-700 mb-2">{tituloFase(fase)}</h2>
+                  <h2 className="text-sm font-bold text-emerald-800 mb-2">🏆 {tituloFase(fase)}</h2>
                   <div className="space-y-2">
                     {partidosEliminatoria
                       .filter((p) => p.fase === fase)
                       .sort(compararPorDiaYHora)
                       .map((p) => (
-                        <TarjetaPartido key={p.id} partido={p} mapa={mapa} mostrarGrupo={false} />
+                        <TarjetaPartido key={p.id} partido={p} mapa={mapa} etiquetaGrupo={null} />
                       ))}
                   </div>
                 </section>
@@ -584,9 +616,7 @@ export default function VistaPublica({
             <Vacio texto="Todavía no hay equipos inscritos en este campeonato." />
           ) : (
             <div>
-              <p className="text-xs text-zinc-500 mb-3">
-                Toca un equipo para ver sus resultados.
-              </p>
+              <p className="text-xs text-zinc-500 mb-3">Toca un equipo para ver sus resultados.</p>
               <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
                 {equiposOrdenados.map((e) => (
                   <button
@@ -596,12 +626,14 @@ export default function VistaPublica({
                       setGrupoFiltro(null);
                       setPestana("resultados");
                     }}
-                    className="bg-white border border-zinc-200 rounded-xl p-3 flex flex-col items-center gap-2 text-center hover:border-zinc-400"
+                    className="bg-white border border-zinc-200 rounded-2xl p-3 flex flex-col items-center gap-2 text-center shadow-sm hover:border-emerald-400 hover:shadow"
                   >
-                    <Escudo equipo={e} tam={56} />
-                    <span className="text-sm font-medium leading-tight">{e.nombre}</span>
+                    <Escudo equipo={e} tam={64} />
+                    <span className="text-sm font-semibold leading-tight">{e.nombre}</span>
                     {e.grupo !== null && (
-                      <span className="text-xs text-zinc-500">Grupo {e.grupo}</span>
+                      <span className="text-xs bg-emerald-50 text-emerald-700 rounded-full px-2 py-0.5">
+                        {nombreGrupo(e.grupo, estiloGrupos)}
+                      </span>
                     )}
                   </button>
                 ))}
