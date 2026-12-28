@@ -2,7 +2,7 @@ import { createClient } from "@/lib/supabase-server";
 import { etiquetaGrupo, normalizarEstilo } from "@/lib/grupos";
 import GruposPanel from "./GruposPanel";
 import TablaPosiciones from "../resultados/TablaPosiciones";
-import DescargarTabla from "../resultados/DescargarTabla";
+import DescargarTablasGrupos from "../resultados/DescargarTablasGrupos";
 import FechaGrupo from "./FechaGrupo";
 import AgregarFechaForm from "./AgregarFechaForm";
 import EliminatoriaSeccion from "./EliminatoriaSeccion";
@@ -165,13 +165,6 @@ export default async function PartidosPage({
                   puntos={puntos}
                   numeroGrupo={numeroGrupo}
                 />
-                <DescargarTabla
-                  equipos={equiposDelGrupo as any}
-                  partidos={partidosDelGrupo as any}
-                  puntos={puntos}
-                  numeroGrupo={numeroGrupo}
-                  nombreCampeonato={nombreCampeonato}
-                />
 
                 <div className="mt-4 space-y-2">
                   <AgregarFechaForm
@@ -184,6 +177,23 @@ export default async function PartidosPage({
               </div>
             );
           })}
+
+          {/* Una sola descarga con todos los grupos (o uno solo, a elección) */}
+          <DescargarTablasGrupos
+            equipos={(equipos ?? []).map((e) => ({
+              id: e.id,
+              nombre: e.nombre,
+              grupo: e.grupo ?? null,
+              escudo_url: e.escudo_url ?? null,
+            }))}
+            partidos={todosLosPartidos as any}
+            puntos={puntos}
+            grupos={grupoNumeros.map((g) => ({
+              numero: g,
+              etiqueta: etiquetaGrupo(g, estiloGrupos),
+            }))}
+            nombreCampeonato={nombreCampeonato}
+          />
         </div>
       )}
 
