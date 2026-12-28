@@ -1,7 +1,13 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase-server";
-import TabsNav from "./TabsNav";
+import TabsNav, { type RolGestion } from "./TabsNav";
+
+const TEXTO_ROL: Record<RolGestion, string> = {
+  organizador: "Panel del organizador",
+  administrador: "Panel del administrador",
+  anotador: "Panel del anotador",
+};
 
 export default async function EditarCampeonatoLayout({
   children,
@@ -27,7 +33,26 @@ export default async function EditarCampeonatoLayout({
     .eq("id", id)
     .single();
 
-  if (!campeonato || campeonato.organizador_id !== user.id) {
+  // Rol de quien entra: organizador (dueño) o miembro del equipo de gestión
+  let rol: RolGestion | null = null;
+  if (campeonato) {
+    if (campeonato.organizador_id === user.id) {
+      rol = "organizador";
+    } else {
+      const { data: miembro } = await supabase
+        .from("campeonato_miembros")
+        .select("rol")
+        .eq("campeonato_id", id)
+        .eq("usuario_id", user.id)
+        .maybeSingle();
+
+      if (miembro?.rol === "administrador" || miembro?.rol === "anotador") {
+        rol = miembro.rol;
+      }
+    }
+  }
+
+  if (!campeonato || !rol) {
     return (
       <main className="max-w-lg mx-auto px-6 py-10">
         <div className="rounded-xl border border-red-200 bg-red-50 p-5">
@@ -55,9 +80,7 @@ export default async function EditarCampeonatoLayout({
           ← Volver al panel
         </Link>
 
-        <p className="text-xs uppercase tracking-widest text-emerald-100">
-          Panel del organizador
-        </p>
+        <p className="text-xs uppercase tracking-widest text-emerald-100">{TEXTO_ROL[rol]}</p>
         <h1 className="text-2xl sm:text-3xl font-extrabold mt-1 flex items-center gap-2">
           <span aria-hidden="true">⚽</span>
           <span>{campeonato.nombre}</span>
@@ -75,7 +98,7 @@ export default async function EditarCampeonatoLayout({
       </section>
 
       <div className="mt-4">
-        <TabsNav campeonatoId={campeonato.id} />
+        <TabsNav campeonatoId={campeonato.id} rol={rol} />
       </div>
 
       <div className="mt-6">{children}</div>

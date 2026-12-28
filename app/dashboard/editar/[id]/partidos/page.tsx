@@ -6,6 +6,14 @@ import DescargarTabla from "../resultados/DescargarTabla";
 import FechaGrupo from "./FechaGrupo";
 import AgregarFechaForm from "./AgregarFechaForm";
 import EliminatoriaSeccion from "./EliminatoriaSeccion";
+import SelectorFecha, { type FechaCalendario } from "./SelectorFecha";
+
+function porHora(a: any, b: any) {
+  if (!a.hora && !b.hora) return 0;
+  if (!a.hora) return 1;
+  if (!b.hora) return -1;
+  return a.hora.localeCompare(b.hora);
+}
 
 export default async function PartidosPage({
   params,
@@ -58,6 +66,54 @@ export default async function PartidosPage({
     new Set((equipos ?? []).map((e) => e.grupo).filter((g) => g !== null))
   ).sort((a, b) => (a as number) - (b as number)) as number[];
 
+  // ---- Calendario por fecha: cada fecha trae los partidos de todos los grupos ----
+  const todosLosPartidos = (partidosGrupos ?? []) as any[];
+
+  const jornadasTodas = Array.from(
+    new Set(todosLosPartidos.map((p) => p.jornada).filter((j) => j !== null))
+  ).sort((a: any, b: any) => a - b) as number[];
+
+  const fechas: FechaCalendario[] = jornadasTodas.map((jornada) => {
+    const deLaJornada = todosLosPartidos.filter((p) => p.jornada === jornada);
+
+    const grupos = grupoNumeros
+      .filter((g) => deLaJornada.some((p) => p.grupo === g))
+      .map((g) => {
+        const partidosDelGrupo = deLaJornada.filter((p) => p.grupo === g).sort(porHora);
+        const dias = Array.from(new Set(partidosDelGrupo.map((p) => p.fecha ?? null)));
+        const fechaComun = dias.length === 1 ? dias[0] : null;
+        const etiqueta = etiquetaGrupo(g, estiloGrupos);
+
+        return {
+          grupo: g,
+          etiqueta,
+          totalPartidos: partidosDelGrupo.length,
+          fechaComun,
+          contenido: (
+            <FechaGrupo
+              nombreCampeonato={nombreCampeonato}
+              numeroGrupo={g}
+              numeroJornada={jornada}
+              partidos={partidosDelGrupo as any}
+              campeonatoId={campeonatoId}
+              abiertoInicial
+              etiquetaGrupo={etiqueta}
+            />
+          ),
+        };
+      });
+
+    return {
+      jornada,
+      completa: deLaJornada.length > 0 && deLaJornada.every((p) => p.jugado),
+      grupos,
+    };
+  });
+
+  // Se abre la primera fecha que todavía tiene partidos por jugar; si todo está jugado, la última
+  const primeraPendiente = fechas.find((f) => !f.completa);
+  const jornadaInicial = primeraPendiente?.jornada ?? fechas[fechas.length - 1]?.jornada ?? 1;
+
   return (
     <div>
       <h2 className="text-lg font-semibold mb-4">Partidos</h2>
@@ -73,15 +129,27 @@ export default async function PartidosPage({
         estiloGrupos={estiloGrupos}
       />
 
+      {fechas.length > 0 && (
+        <div className="mb-10">
+          <SelectorFecha
+            campeonatoId={campeonatoId}
+            fechas={fechas}
+            inicial={jornadaInicial}
+          />
+        </div>
+      )}
+
       {grupoNumeros.length > 0 && (
         <div className="space-y-10 mt-6">
+          <h3 className="font-semibold text-lg -mb-4">Tablas de posiciones</h3>
+
           {grupoNumeros.map((numeroGrupo) => {
             const equiposDelGrupo = (equipos ?? []).filter((e) => e.grupo === numeroGrupo);
-            const partidosDelGrupo = (partidosGrupos ?? []).filter((p: any) => p.grupo === numeroGrupo);
+            const partidosDelGrupo = todosLosPartidos.filter((p) => p.grupo === numeroGrupo);
 
             const jornadas = Array.from(
-              new Set(partidosDelGrupo.map((p: any) => p.jornada).filter((j) => j !== null))
-            ).sort((a: any, b: any) => a - b) as number[];
+              new Set(partidosDelGrupo.map((p) => p.jornada).filter((j) => j !== null))
+            ) as number[];
 
             const siguienteJornada = jornadas.length > 0 ? Math.max(...jornadas) + 1 : 1;
 
@@ -106,28 +174,6 @@ export default async function PartidosPage({
                 />
 
                 <div className="mt-4 space-y-2">
-                  {jornadas.map((numeroJornada) => {
-                    const partidosDeEstaFecha = partidosDelGrupo
-                      .filter((p: any) => p.jornada === numeroJornada)
-                      .sort((a: any, b: any) => {
-                        if (!a.hora && !b.hora) return 0;
-                        if (!a.hora) return 1;
-                        if (!b.hora) return -1;
-                        return a.hora.localeCompare(b.hora);
-                      });
-
-                    return (
-                      <FechaGrupo
-                        key={numeroJornada}
-                        nombreCampeonato={nombreCampeonato}
-                        numeroGrupo={numeroGrupo}
-                        numeroJornada={numeroJornada}
-                        partidos={partidosDeEstaFecha as any}
-                        campeonatoId={campeonatoId}
-                      />
-                    );
-                  })}
-
                   <AgregarFechaForm
                     campeonatoId={campeonatoId}
                     numeroGrupo={numeroGrupo}

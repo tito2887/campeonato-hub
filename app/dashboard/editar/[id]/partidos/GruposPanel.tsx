@@ -52,6 +52,11 @@ export default function GruposPanel({
   } | null>(null);
   const [isPending, startTransition] = useTransition();
 
+  // Candado: con partidos ya generados, el sorteo queda escondido hasta escribir REINICIAR
+  const [mostrarCandado, setMostrarCandado] = useState(false);
+  const [palabra, setPalabra] = useState("");
+  const [desbloqueado, setDesbloqueado] = useState(false);
+
   // Cuando la página se actualiza desde el servidor, se vuelve a sincronizar con lo guardado
   useEffect(() => {
     setAsignaciones(mapearAsignaciones(equipos));
@@ -60,6 +65,15 @@ export default function GruposPanel({
   useEffect(() => {
     setEstilo(estiloGrupos);
   }, [estiloGrupos]);
+
+  // Si se borran los partidos, el candado vuelve a su estado normal
+  useEffect(() => {
+    if (!hayPartidos) {
+      setDesbloqueado(false);
+      setMostrarCandado(false);
+      setPalabra("");
+    }
+  }, [hayPartidos]);
 
   function nombreGrupo(numero: number): string {
     return `Grupo ${etiquetaGrupo(numero, estilo)}`;
@@ -259,9 +273,101 @@ export default function GruposPanel({
     );
   }
 
+  // ---------- Vista minimizada: ya hay partidos y el candado sigue cerrado ----------
+  if (hayPartidos && !desbloqueado) {
+    const gruposGuardados = Array.from(
+      new Set(equipos.map((e) => e.grupo).filter((g): g is number => g !== null))
+    ).sort((a, b) => a - b);
+
+    return (
+      <div className="mb-6 space-y-2">
+        <div className="rounded-2xl border border-emerald-200 bg-emerald-50 p-4">
+          <p className="font-bold text-emerald-800">✅ Grupos y partidos listos</p>
+          <p className="text-sm text-emerald-700 mt-1">
+            {equipos.length} equipos en {gruposGuardados.length} grupo(s). Ya puedes poner
+            resultados y fechas abajo.
+          </p>
+          <div className="flex flex-wrap gap-2 mt-3">
+            {gruposGuardados.map((g) => (
+              <span
+                key={g}
+                className="text-xs font-semibold bg-white text-emerald-800 border border-emerald-200 rounded-full px-3 py-1"
+              >
+                {nombreGrupo(g)}: {guardadosEn(g)} equipos
+              </span>
+            ))}
+          </div>
+        </div>
+
+        {!mostrarCandado ? (
+          <button
+            type="button"
+            onClick={() => setMostrarCandado(true)}
+            className="text-xs text-zinc-400 hover:text-zinc-600 underline"
+          >
+            Reiniciar sorteo y grupos
+          </button>
+        ) : (
+          <div className="rounded-xl border border-red-200 bg-red-50 p-3 space-y-2">
+            <p className="text-sm text-red-700">
+              Esto permite volver a sortear y generar los partidos de grupos, y puede borrar
+              resultados ya puestos. Si estás seguro, escribe <strong>REINICIAR</strong>.
+            </p>
+            <div className="flex flex-wrap items-center gap-2">
+              <input
+                value={palabra}
+                onChange={(ev) => setPalabra(ev.target.value)}
+                placeholder="REINICIAR"
+                className="border border-red-300 rounded px-3 py-1.5 text-sm bg-white"
+              />
+              <button
+                type="button"
+                disabled={palabra.trim().toUpperCase() !== "REINICIAR"}
+                onClick={() => setDesbloqueado(true)}
+                className="bg-red-600 text-white text-sm px-4 py-1.5 rounded disabled:opacity-40"
+              >
+                Mostrar el sorteo
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setMostrarCandado(false);
+                  setPalabra("");
+                }}
+                className="text-sm text-zinc-600 underline"
+              >
+                Cancelar
+              </button>
+            </div>
+          </div>
+        )}
+      </div>
+    );
+  }
+
+  // ---------- Vista completa: sin partidos, o con el candado abierto ----------
   return (
     <>
       <div className="space-y-4 mb-6">
+        {hayPartidos && desbloqueado && (
+          <div className="rounded-xl border border-red-200 bg-red-50 p-3 flex flex-wrap items-center justify-between gap-2">
+            <p className="text-sm text-red-700">
+              Modo reinicio abierto: cualquier cambio aquí puede borrar los partidos de grupos.
+            </p>
+            <button
+              type="button"
+              onClick={() => {
+                setDesbloqueado(false);
+                setMostrarCandado(false);
+                setPalabra("");
+              }}
+              className="text-sm font-semibold text-red-700 underline"
+            >
+              Volver a esconderlo
+            </button>
+          </div>
+        )}
+
         <div className="border rounded-lg p-4 space-y-3">
           <div>
             <h3 className="font-semibold text-lg">1. Grupos</h3>

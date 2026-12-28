@@ -3,6 +3,8 @@
 import { createClient } from "@/lib/supabase-server";
 import { revalidatePath } from "next/cache";
 
+const SIN_PERMISO = "No tienes permiso para hacer este cambio en este campeonato.";
+
 export async function eliminarFecha(
   campeonatoId: string,
   numeroGrupo: number,
@@ -18,16 +20,22 @@ export async function eliminarFecha(
     return { error: "No autorizado" };
   }
 
-  const { error } = await supabase
+  const { data, error } = await supabase
     .from("partidos")
     .delete()
     .eq("campeonato_id", campeonatoId)
     .eq("grupo", numeroGrupo)
     .eq("jornada", numeroJornada)
-    .eq("fase", "grupos");
+    .eq("fase", "grupos")
+    .select("id");
 
   if (error) {
     return { error: `No se pudo eliminar la fecha: ${error.message}` };
+  }
+
+  // Si las reglas de la base de datos no te dejan borrar, no da error: simplemente no borra nada
+  if (!data || data.length === 0) {
+    return { error: SIN_PERMISO };
   }
 
   revalidatePath(`/dashboard/editar/${campeonatoId}/partidos`);
@@ -74,4 +82,46 @@ export async function agregarFecha(
 
   revalidatePath(`/dashboard/editar/${campeonatoId}/partidos`);
   return { success: true };
+}
+
+// Pone el mismo día a todos los partidos de un grupo en una fecha (la hora de cada partido no se toca)
+export async function fijarDiaDeGrupo(
+  campeonatoId: string,
+  numeroGrupo: number,
+  numeroJornada: number,
+  dia: string | null
+) {
+  const supabase = await createClient();
+
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  if (!user) {
+    return { error: "No autorizado" };
+  }
+
+  if (dia !== null && !/^\d{4}-\d{2}-\d{2}$/.test(dia)) {
+    return { error: "El día no es válido." };
+  }
+
+  const { data, error } = await supabase
+    .from("partidos")
+    .update({ fecha: dia })
+    .eq("campeonato_id", campeonatoId)
+    .eq("grupo", numeroGrupo)
+    .eq("jornada", numeroJornada)
+    .eq("fase", "grupos")
+    .select("id");
+
+  if (error) {
+    return { error: `No se pudo guardar el día: ${error.message}` };
+  }
+
+  if (!data || data.length === 0) {
+    return { error: SIN_PERMISO };
+  }
+
+  revalidatePath(`/dashboard/editar/${campeonatoId}/partidos`);
+  return { success: true, cambiados: data.length };
 }

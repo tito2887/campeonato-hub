@@ -63,19 +63,26 @@ export default function FechaGrupo({
   numeroJornada,
   partidos,
   campeonatoId,
+  abiertoInicial = false,
+  etiquetaGrupo,
 }: {
   nombreCampeonato: string;
   numeroGrupo: number;
   numeroJornada: number;
   partidos: PartidoFecha[];
   campeonatoId: string;
+  abiertoInicial?: boolean;
+  etiquetaGrupo?: string;
 }) {
   const router = useRouter();
   const refImagen = useRef<HTMLDivElement>(null);
   const [descargando, setDescargando] = useState(false);
-  const [abierto, setAbierto] = useState(false);
+  const [abierto, setAbierto] = useState(abiertoInicial);
   const [confirmandoEliminar, setConfirmandoEliminar] = useState(false);
   const [isPending, startTransition] = useTransition();
+
+  // "A" si el campeonato usa letras, "1" si usa números
+  const nombreGrupo = etiquetaGrupo ?? String(numeroGrupo);
 
   const jugados = partidos.filter((p) => p.jugado).length;
 
@@ -85,7 +92,7 @@ export default function FechaGrupo({
     try {
       const canvas = await html2canvas(refImagen.current, { backgroundColor: null, scale: 2 });
       const link = document.createElement("a");
-      link.download = `${nombreCampeonato}-grupo-${numeroGrupo}-fecha-${numeroJornada}.png`;
+      link.download = `${nombreCampeonato}-grupo-${nombreGrupo}-fecha-${numeroJornada}.png`;
       link.href = canvas.toDataURL("image/png");
       link.click();
     } finally {
@@ -95,7 +102,10 @@ export default function FechaGrupo({
 
   function manejarEliminarFecha() {
     startTransition(async () => {
-      await eliminarFecha(campeonatoId, numeroGrupo, numeroJornada);
+      const resultado = await eliminarFecha(campeonatoId, numeroGrupo, numeroJornada);
+      if (resultado?.error) {
+        window.alert(resultado.error);
+      }
       setConfirmandoEliminar(false);
       router.refresh();
     });
@@ -107,7 +117,9 @@ export default function FechaGrupo({
         onClick={() => setAbierto((v) => !v)}
         className="w-full flex items-center justify-between px-4 py-3 bg-emerald-50 hover:bg-emerald-100 text-left"
       >
-        <span className="text-sm font-bold text-emerald-900">Fecha {numeroJornada}</span>
+        <span className="text-sm font-bold text-emerald-900">
+          Grupo {nombreGrupo} · Fecha {numeroJornada}
+        </span>
         <span className="flex items-center gap-3">
           <span className="text-xs text-emerald-800/70">
             {partidos.length} partido{partidos.length !== 1 ? "s" : ""} · {jugados}/{partidos.length} jugados
@@ -121,7 +133,7 @@ export default function FechaGrupo({
           <div ref={refImagen} className="bg-white">
             <div className="bg-emerald-800 text-white px-4 py-3">
               <p className="text-[10px] uppercase tracking-wider text-emerald-200">
-                {nombreCampeonato} · Grupo {numeroGrupo}
+                {nombreCampeonato} · Grupo {nombreGrupo}
               </p>
               <p className="font-bold text-base">Fecha {numeroJornada}</p>
             </div>
