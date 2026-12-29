@@ -22,7 +22,7 @@ export default async function DatosCampeonatoPage({
   const { data: campeonato } = await supabase
     .from("campeonatos")
     .select(
-      "id, nombre, categoria, descripcion, lema, socio, organizador_id, provincia, canton, parroquia"
+      "id, nombre, categoria, descripcion, lema, slug, socio, organizador_id, provincia, canton, parroquia"
     )
     .eq("id", id)
     .single();
@@ -33,7 +33,7 @@ export default async function DatosCampeonatoPage({
 
   return (
     <div>
-      <h2 className="text-lg font-semibold mb-4">Datos del campeonato</h2>
+      <h2 className="text-lg font-semibold mb-4">Configuración del campeonato</h2>
 
       <form action={editarCampeonato} className="flex flex-col gap-4 max-w-lg">
         <input type="hidden" name="campeonato_id" value={campeonato.id} />
@@ -71,6 +71,32 @@ export default async function DatosCampeonatoPage({
           placeholder="Frase o lema del torneo (opcional)"
           className="border rounded-md px-4 py-2"
         />
+
+        <div>
+          <label className="block text-sm font-semibold text-zinc-700 mb-1">
+            Enlace corto del torneo
+          </label>
+          <div className="flex items-center border rounded-md overflow-hidden">
+            <span className="bg-zinc-100 text-zinc-500 text-sm px-3 py-2 whitespace-nowrap">
+              campeonato-hub.vercel.app/c/
+            </span>
+            <input
+              type="text"
+              name="slug"
+              defaultValue={campeonato.slug ?? ""}
+              placeholder="copa-sudamericana-quininde"
+              className="flex-1 min-w-0 px-3 py-2 outline-none"
+            />
+          </div>
+          <p className="text-xs text-zinc-400 mt-1">
+            Si lo dejas vacío, se arma solo con el nombre del torneo.
+          </p>
+          {campeonato.slug && (
+            <p className="text-xs text-emerald-700 mt-1 break-all">
+              Tu enlace actual: campeonato-hub.vercel.app/c/{campeonato.slug}
+            </p>
+          )}
+        </div>
 
         <input
           type="text"

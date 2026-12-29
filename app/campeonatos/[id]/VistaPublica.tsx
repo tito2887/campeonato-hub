@@ -167,7 +167,7 @@ function TarjetaPartido({
           <Escudo equipo={local} />
         </div>
 
-        <div className="min-w-[68px] text-center">
+        <div className="min-w-17 text-center">
           {partido.jugado ? (
             <span className="inline-block bg-emerald-700 text-white text-base font-bold rounded-lg px-3 py-1 tabular-nums">
               {partido.golLocal ?? 0} - {partido.golVisitante ?? 0}
@@ -250,7 +250,7 @@ function TablaDelGrupo({
                 <td className="py-2">
                   <div className="flex items-center gap-2">
                     <Escudo equipo={mapa.get(fila.equipoId)} tam={30} />
-                    <span className="font-medium truncate max-w-[130px] sm:max-w-none">
+                    <span className="font-medium truncate max-w-32.5 sm:max-w-none">
                       {fila.nombre}
                     </span>
                   </div>
@@ -287,6 +287,7 @@ export default function VistaPublica({
     nombre: string;
     descripcion: string | null;
     lema?: string | null;
+    slug?: string | null;
     socio: string | null;
   };
   puntos: { puntos_victoria: number; puntos_empate: number; puntos_derrota: number };
@@ -351,19 +352,26 @@ export default function VistaPublica({
     }));
   }
 
+  // Siempre el enlace corto si el torneo lo tiene, sin importar por dónde se abrió la página
+  function enlacePublico(): string {
+    if (campeonato.slug) return `${window.location.origin}/c/${campeonato.slug}`;
+    return window.location.href;
+  }
+
   async function copiarEnlace() {
+    const enlace = enlacePublico();
     try {
-      await navigator.clipboard.writeText(window.location.href);
+      await navigator.clipboard.writeText(enlace);
       setCopiado(true);
       setTimeout(() => setCopiado(false), 2000);
     } catch {
-      window.prompt("Copia este enlace:", window.location.href);
+      window.prompt("Copia este enlace:", enlace);
     }
   }
 
   function compartirWhatsApp() {
     const lema = campeonato.lema ? `\n"${campeonato.lema}"\n` : " ";
-    const texto = `⚽ ${campeonato.nombre}${lema}Mira la tabla, los resultados y los próximos partidos aquí: ${window.location.href}`;
+    const texto = `⚽ ${campeonato.nombre}${lema}Mira la tabla, los resultados y los próximos partidos aquí: ${enlacePublico()}`;
     window.open(`https://wa.me/?text=${encodeURIComponent(texto)}`, "_blank", "noopener");
   }
 

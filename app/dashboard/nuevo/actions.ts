@@ -2,6 +2,14 @@
 
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase-server";
+import { crearSlug } from "@/lib/slug";
+
+type ClienteSupabase = Awaited<ReturnType<typeof createClient>>;
+
+async function slugEnUso(supabase: ClienteSupabase, slug: string) {
+  const { data } = await supabase.from("campeonatos").select("id").eq("slug", slug).limit(1);
+  return (data ?? []).length > 0;
+}
 
 export async function crearCampeonato(formData: FormData) {
   const supabase = await createClient();
@@ -23,11 +31,23 @@ export async function crearCampeonato(formData: FormData) {
   const canton = formData.get("canton") as string;
   const parroquia = formData.get("parroquia") as string;
 
+  // Enlace corto armado con el nombre; si ya existe uno igual, se le agrega -2, -3...
+  const baseNombre = crearSlug(nombre);
+  const base =
+    baseNombre.length >= 3 ? baseNombre : "campeonato" + (baseNombre ? "-" + baseNombre : "");
+  let slug = base;
+  let n = 2;
+  while ((await slugEnUso(supabase, slug)) && n < 50) {
+    slug = `${base.slice(0, 45)}-${n}`;
+    n++;
+  }
+
   const { error } = await supabase.from("campeonatos").insert({
     nombre,
     categoria,
     descripcion,
     lema: lema || null,
+    slug,
     socio,
     provincia,
     canton,

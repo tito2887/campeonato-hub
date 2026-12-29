@@ -52,7 +52,7 @@ export default async function CampeonatoPublicoPage({
   const { data: campeonato } = await supabase
     .from("campeonatos")
     .select(
-      "id, nombre, descripcion, lema, socio, organizador_id, estilo_grupos, puntos_victoria, puntos_empate, puntos_derrota"
+      "id, nombre, descripcion, lema, slug, socio, organizador_id, estilo_grupos, puntos_victoria, puntos_empate, puntos_derrota"
     )
     .eq("id", id)
     .single();
@@ -120,7 +120,7 @@ export default async function CampeonatoPublicoPage({
       {puedeGestionar && (
         <div className="bg-emerald-700 text-white">
           <div className="max-w-5xl mx-auto px-4 sm:px-6 py-2.5 flex flex-wrap items-center gap-x-4 gap-y-2">
-            <p className="text-sm font-medium flex-1 min-w-[200px]">Así lo ven los hinchas.</p>
+            <p className="text-sm font-medium flex-1 min-w-50">Así lo ven los hinchas.</p>
             <div className="flex flex-wrap gap-2">
               <Link
                 href={base}
@@ -150,6 +150,7 @@ export default async function CampeonatoPublicoPage({
           nombre: campeonato.nombre as string,
           descripcion: (campeonato.descripcion ?? null) as string | null,
           lema: ((campeonato as any).lema ?? null) as string | null,
+          slug: ((campeonato as any).slug ?? null) as string | null,
           socio: (campeonato.socio ?? null) as string | null,
         }}
         puntos={{
