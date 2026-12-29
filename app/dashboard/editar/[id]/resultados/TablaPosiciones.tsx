@@ -172,34 +172,34 @@ export default function TablaPosiciones({
   const tabla = calcularTabla(equiposDelGrupo, partidosDelGrupo, puntos);
 
   return (
-    <table className="w-full text-sm border-collapse mb-6">
+    <table className="w-full table-fixed text-sm border-collapse mb-6 tabular-nums">
       <thead>
         <tr className="border-b text-left text-gray-500">
-          <th className="py-1">Equipo</th>
-          <th className="py-1 text-center">PJ</th>
-          <th className="py-1 text-center">G</th>
-          <th className="py-1 text-center">E</th>
-          <th className="py-1 text-center">P</th>
-          <th className="py-1 text-center">GF</th>
-          <th className="py-1 text-center">GC</th>
-          <th className="py-1 text-center">DIF</th>
-          <th className="py-1 text-center font-bold">Pts</th>
+          <th className="py-1 pr-2">Equipo</th>
+          <th className="w-12 py-1 text-center">PJ</th>
+          <th className="w-12 py-1 text-center">G</th>
+          <th className="w-12 py-1 text-center">E</th>
+          <th className="w-12 py-1 text-center">P</th>
+          <th className="w-12 py-1 text-center">GF</th>
+          <th className="w-12 py-1 text-center">GC</th>
+          <th className="w-12 py-1 text-center">DIF</th>
+          <th className="w-12 py-1 text-center font-bold">Pts</th>
         </tr>
       </thead>
       <tbody>
         {tabla.map((fila, indice) => (
           <tr key={fila.equipoId} className="border-b">
-            <td className="py-1">
+            <td className="py-1 pr-2 truncate">
               {indice + 1}. {fila.nombre}
             </td>
-            <td className="py-1 text-center">{fila.jj}</td>
-            <td className="py-1 text-center">{fila.jg}</td>
-            <td className="py-1 text-center">{fila.je}</td>
-            <td className="py-1 text-center">{fila.jp}</td>
-            <td className="py-1 text-center">{fila.gf}</td>
-            <td className="py-1 text-center">{fila.gc}</td>
-            <td className="py-1 text-center">{fila.dif}</td>
-            <td className="py-1 text-center font-bold">{fila.pts}</td>
+            <td className="w-12 py-1 text-center">{fila.jj}</td>
+            <td className="w-12 py-1 text-center">{fila.jg}</td>
+            <td className="w-12 py-1 text-center">{fila.je}</td>
+            <td className="w-12 py-1 text-center">{fila.jp}</td>
+            <td className="w-12 py-1 text-center">{fila.gf}</td>
+            <td className="w-12 py-1 text-center">{fila.gc}</td>
+            <td className="w-12 py-1 text-center">{fila.dif}</td>
+            <td className="w-12 py-1 text-center font-bold">{fila.pts}</td>
           </tr>
         ))}
       </tbody>

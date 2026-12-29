@@ -21,7 +21,9 @@ export default async function DatosCampeonatoPage({
 
   const { data: campeonato } = await supabase
     .from("campeonatos")
-    .select("id, nombre, categoria, descripcion, socio, organizador_id, provincia, canton, parroquia")
+    .select(
+      "id, nombre, categoria, descripcion, lema, socio, organizador_id, provincia, canton, parroquia"
+    )
     .eq("id", id)
     .single();
 
@@ -59,6 +61,14 @@ export default async function DatosCampeonatoPage({
           name="descripcion"
           defaultValue={campeonato.descripcion ?? ""}
           rows={4}
+          className="border rounded-md px-4 py-2"
+        />
+
+        <input
+          type="text"
+          name="lema"
+          defaultValue={campeonato.lema ?? ""}
+          placeholder="Frase o lema del torneo (opcional)"
           className="border rounded-md px-4 py-2"
         />
 

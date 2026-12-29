@@ -3,7 +3,6 @@ import { etiquetaGrupo, normalizarEstilo } from "@/lib/grupos";
 import GruposPanel from "./GruposPanel";
 import TablaPosiciones from "../resultados/TablaPosiciones";
 import DescargarTablasGrupos from "../resultados/DescargarTablasGrupos";
-import FechaGrupo from "./FechaGrupo";
 import AgregarFechaForm from "./AgregarFechaForm";
 import EliminatoriaSeccion from "./EliminatoriaSeccion";
 import SelectorFecha, { type FechaCalendario } from "./SelectorFecha";
@@ -25,11 +24,12 @@ export default async function PartidosPage({
 
   const { data: campeonato } = await supabase
     .from("campeonatos")
-    .select("nombre, puntos_victoria, puntos_empate, puntos_derrota, estilo_grupos")
+    .select("nombre, lema, puntos_victoria, puntos_empate, puntos_derrota, estilo_grupos")
     .eq("id", campeonatoId)
     .single();
 
   const nombreCampeonato = campeonato?.nombre ?? "Campeonato";
+  const lemaCampeonato = campeonato?.lema ?? null;
   const estiloGrupos = normalizarEstilo(campeonato?.estilo_grupos);
 
   const { data: equipos } = await supabase
@@ -82,25 +82,12 @@ export default async function PartidosPage({
         const partidosDelGrupo = deLaJornada.filter((p) => p.grupo === g).sort(porHora);
         const dias = Array.from(new Set(partidosDelGrupo.map((p) => p.fecha ?? null)));
         const fechaComun = dias.length === 1 ? dias[0] : null;
-        const etiqueta = etiquetaGrupo(g, estiloGrupos);
 
         return {
           grupo: g,
-          etiqueta,
+          etiqueta: etiquetaGrupo(g, estiloGrupos),
           totalPartidos: partidosDelGrupo.length,
           fechaComun,
-          contenido: (
-            <FechaGrupo
-              nombreCampeonato={nombreCampeonato}
-              numeroGrupo={g}
-              numeroJornada={jornada}
-              partidos={partidosDelGrupo as any}
-              campeonatoId={campeonatoId}
-              abiertoInicial
-              etiquetaGrupo={etiqueta}
-            />
-          ),
-          // Datos sencillos para las imágenes de la fecha
           partidos: partidosDelGrupo.map((p: any) => ({
             id: p.id as string,
             jugado: Boolean(p.jugado),
@@ -108,6 +95,7 @@ export default async function PartidosPage({
             golVisitante: (p.gol_visitante ?? null) as number | null,
             fecha: (p.fecha ?? null) as string | null,
             hora: (p.hora ?? null) as string | null,
+            vuelta: (p.vuelta ?? null) as string | null,
             local: {
               nombre: (p.equipo_local?.nombre ?? "Por definir") as string,
               escudo: (p.equipo_local?.escudo_url ?? null) as string | null,
@@ -131,6 +119,8 @@ export default async function PartidosPage({
   const primeraPendiente = fechas.find((f) => !f.completa);
   const jornadaInicial = primeraPendiente?.jornada ?? fechas[fechas.length - 1]?.jornada ?? 1;
 
+  const hayContenido = grupoNumeros.length > 0 || fechas.length > 0;
+
   return (
     <div>
       <h2 className="text-lg font-semibold mb-4">Partidos</h2>
@@ -144,83 +134,100 @@ export default async function PartidosPage({
         }))}
         hayPartidos={(partidosGrupos ?? []).length > 0}
         estiloGrupos={estiloGrupos}
+        lema={lemaCampeonato}
       />
 
-      {fechas.length > 0 && (
-        <div className="mb-10">
-          <SelectorFecha
-            campeonatoId={campeonatoId}
-            nombreCampeonato={nombreCampeonato}
-            fechas={fechas}
-            inicial={jornadaInicial}
-          />
-        </div>
-      )}
+      {hayContenido && (
+        <div className="mt-6 grid gap-8 xl:grid-cols-[minmax(0,1fr)_420px] xl:items-start">
+          {/* DERECHA en pantallas grandes (y primero en el celular): los juegos */}
+          <div className="order-first xl:order-last min-w-0">
+            {fechas.length > 0 && (
+              <SelectorFecha
+                campeonatoId={campeonatoId}
+                nombreCampeonato={nombreCampeonato}
+                fechas={fechas}
+                inicial={jornadaInicial}
+              />
+            )}
+          </div>
 
-      {grupoNumeros.length > 0 && (
-        <div className="space-y-10 mt-6">
-          <h3 className="font-semibold text-lg -mb-4">Tablas de posiciones</h3>
-
-          {grupoNumeros.map((numeroGrupo) => {
-            const equiposDelGrupo = (equipos ?? []).filter((e) => e.grupo === numeroGrupo);
-            const partidosDelGrupo = todosLosPartidos.filter((p) => p.grupo === numeroGrupo);
-
-            const jornadas = Array.from(
-              new Set(partidosDelGrupo.map((p) => p.jornada).filter((j) => j !== null))
-            ) as number[];
-
-            const siguienteJornada = jornadas.length > 0 ? Math.max(...jornadas) + 1 : 1;
-
-            return (
-              <div key={numeroGrupo}>
-                <h3 className="font-semibold text-lg mb-2">
-                  Grupo {etiquetaGrupo(numeroGrupo, estiloGrupos)}
+          {/* CENTRO: tablas de posiciones que se actualizan con cada resultado */}
+          <div className="order-last xl:order-first min-w-0">
+            {grupoNumeros.length > 0 && (
+              <>
+                <h3 className="text-xl font-bold text-emerald-900 mb-5 pb-2 border-b border-emerald-100">
+                  Tablas de posiciones
                 </h3>
 
-                <TablaPosiciones
-                  equipos={equiposDelGrupo as any}
-                  partidos={partidosDelGrupo as any}
-                  puntos={puntos}
-                  numeroGrupo={numeroGrupo}
-                />
+                <div className="space-y-8">
+                  {grupoNumeros.map((numeroGrupo) => {
+                    const equiposDelGrupo = (equipos ?? []).filter((e) => e.grupo === numeroGrupo);
+                    const partidosDelGrupo = todosLosPartidos.filter(
+                      (p) => p.grupo === numeroGrupo
+                    );
 
-                <div className="mt-4 space-y-2">
-                  <AgregarFechaForm
-                    campeonatoId={campeonatoId}
-                    numeroGrupo={numeroGrupo}
-                    siguienteJornada={siguienteJornada}
-                    equipos={equiposDelGrupo.map((e) => ({ id: e.id, nombre: e.nombre }))}
+                    const jornadas = Array.from(
+                      new Set(partidosDelGrupo.map((p) => p.jornada).filter((j) => j !== null))
+                    ) as number[];
+
+                    const siguienteJornada = jornadas.length > 0 ? Math.max(...jornadas) + 1 : 1;
+
+                    return (
+                      <div key={numeroGrupo}>
+                        <h4 className="inline-block bg-emerald-700 text-white text-sm font-bold rounded-full px-4 py-1 mb-3">
+                          Grupo {etiquetaGrupo(numeroGrupo, estiloGrupos)}
+                        </h4>
+
+                        <TablaPosiciones
+                          equipos={equiposDelGrupo as any}
+                          partidos={partidosDelGrupo as any}
+                          puntos={puntos}
+                          numeroGrupo={numeroGrupo}
+                        />
+
+                        <div className="mt-4 space-y-2">
+                          <AgregarFechaForm
+                            campeonatoId={campeonatoId}
+                            numeroGrupo={numeroGrupo}
+                            siguienteJornada={siguienteJornada}
+                            equipos={equiposDelGrupo.map((e) => ({ id: e.id, nombre: e.nombre }))}
+                          />
+                        </div>
+                      </div>
+                    );
+                  })}
+
+                  {/* Una sola descarga con todos los grupos (o uno solo, a elección) */}
+                  <DescargarTablasGrupos
+                    equipos={(equipos ?? []).map((e) => ({
+                      id: e.id,
+                      nombre: e.nombre,
+                      grupo: e.grupo ?? null,
+                      escudo_url: e.escudo_url ?? null,
+                    }))}
+                    partidos={todosLosPartidos as any}
+                    puntos={puntos}
+                    grupos={grupoNumeros.map((g) => ({
+                      numero: g,
+                      etiqueta: etiquetaGrupo(g, estiloGrupos),
+                    }))}
+                    nombreCampeonato={nombreCampeonato}
                   />
                 </div>
-              </div>
-            );
-          })}
-
-          {/* Una sola descarga con todos los grupos (o uno solo, a elección) */}
-          <DescargarTablasGrupos
-            equipos={(equipos ?? []).map((e) => ({
-              id: e.id,
-              nombre: e.nombre,
-              grupo: e.grupo ?? null,
-              escudo_url: e.escudo_url ?? null,
-            }))}
-            partidos={todosLosPartidos as any}
-            puntos={puntos}
-            grupos={grupoNumeros.map((g) => ({
-              numero: g,
-              etiqueta: etiquetaGrupo(g, estiloGrupos),
-            }))}
-            nombreCampeonato={nombreCampeonato}
-          />
+              </>
+            )}
+          </div>
         </div>
       )}
 
-      <EliminatoriaSeccion
-        campeonatoId={campeonatoId}
-        nombreCampeonato={nombreCampeonato}
-        partidosEliminatoria={(partidosEliminatoria ?? []) as any}
-        equipos={(equipos ?? []).map((e) => ({ id: e.id, nombre: e.nombre }))}
-      />
+      <div className="mt-10">
+        <EliminatoriaSeccion
+          campeonatoId={campeonatoId}
+          nombreCampeonato={nombreCampeonato}
+          partidosEliminatoria={(partidosEliminatoria ?? []) as any}
+          equipos={(equipos ?? []).map((e) => ({ id: e.id, nombre: e.nombre }))}
+        />
+      </div>
     </div>
   );
 }

@@ -35,6 +35,13 @@ export default function NuevoCampeonatoPage() {
 
         <input
           type="text"
+          name="lema"
+          placeholder="Frase o lema del torneo (opcional)"
+          className="border rounded-md px-4 py-2"
+        />
+
+        <input
+          type="text"
           name="socio"
           placeholder="Socio asociado (opcional)"
           className="border rounded-md px-4 py-2"

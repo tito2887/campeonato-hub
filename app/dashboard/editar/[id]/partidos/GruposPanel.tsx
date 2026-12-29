@@ -27,11 +27,13 @@ export default function GruposPanel({
   equipos,
   hayPartidos,
   estiloGrupos,
+  lema,
 }: {
   campeonatoId: string;
   equipos: EquipoGrupo[];
   hayPartidos: boolean;
   estiloGrupos: EstiloGrupos;
+  lema?: string | null;
 }) {
   const router = useRouter();
 
@@ -283,10 +285,11 @@ export default function GruposPanel({
       <div className="mb-6 space-y-2">
         <div className="rounded-2xl border border-emerald-200 bg-emerald-50 p-4">
           <p className="font-bold text-emerald-800">✅ Grupos y partidos listos</p>
-          <p className="text-sm text-emerald-700 mt-1">
-            {equipos.length} equipos en {gruposGuardados.length} grupo(s). Ya puedes poner
-            resultados y fechas abajo.
-          </p>
+          {lema && lema.trim() !== "" && (
+            <p className="text-sm italic text-emerald-700 mt-1">
+              &ldquo;{lema.trim()}&rdquo;
+            </p>
+          )}
           <div className="flex flex-wrap gap-2 mt-3">
             {gruposGuardados.map((g) => (
               <span

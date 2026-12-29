@@ -71,11 +71,11 @@ export default async function EditarCampeonatoLayout({
   }
 
   return (
-    <main className="max-w-5xl mx-auto px-4 sm:px-6 py-6">
-      <section className="rounded-2xl bg-linear-to-br from-emerald-800 via-emerald-600 to-green-500 text-white p-5 sm:p-7 shadow-lg">
+    <main className="max-w-7xl mx-auto px-4 sm:px-6 py-6">
+      <section className="rounded-2xl bg-linear-to-br from-emerald-800 via-emerald-600 to-green-500 text-white p-5 sm:p-6 shadow-lg">
         <Link
           href="/dashboard"
-          className="inline-block text-sm text-emerald-100 hover:text-white mb-4"
+          className="inline-block text-sm text-emerald-100 hover:text-white mb-3"
         >
           ← Volver al panel
         </Link>
@@ -85,23 +85,15 @@ export default async function EditarCampeonatoLayout({
           <span aria-hidden="true">⚽</span>
           <span>{campeonato.nombre}</span>
         </h1>
-
-        <div className="flex flex-wrap gap-2 mt-5">
-          <Link
-            href={`/campeonatos/${campeonato.id}`}
-            target="_blank"
-            className="bg-white text-emerald-700 text-sm font-bold px-4 py-2 rounded-lg hover:bg-emerald-50 shadow"
-          >
-            Ver como lo ven los hinchas
-          </Link>
-        </div>
       </section>
 
-      <div className="mt-4">
-        <TabsNav campeonatoId={campeonato.id} rol={rol} />
-      </div>
+      <div className="mt-4 lg:mt-6 lg:grid lg:grid-cols-[240px_minmax(0,1fr)] lg:gap-6 lg:items-start">
+        <aside className="lg:sticky lg:top-4">
+          <TabsNav campeonatoId={campeonato.id} rol={rol} />
+        </aside>
 
-      <div className="mt-6">{children}</div>
+        <div className="mt-6 lg:mt-0 min-w-0">{children}</div>
+      </div>
     </main>
   );
 }

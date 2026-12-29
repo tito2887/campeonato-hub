@@ -14,6 +14,7 @@ type Pestana = {
   roles: RolGestion[];
 };
 
+// En el celular es una barra horizontal; en pantallas grandes es un menú vertical a la izquierda
 export default function TabsNav({
   campeonatoId,
   rol = "organizador",
@@ -64,7 +65,7 @@ export default function TabsNav({
     {
       href: `${base}/datos`,
       icono: "⚙️",
-      label: "Datos del campeonato",
+      label: "Configuración",
       tambien: [],
       roles: ["organizador"],
     },
@@ -75,8 +76,12 @@ export default function TabsNav({
   return (
     <nav
       aria-label="Secciones del campeonato"
-      className="flex gap-2 overflow-x-auto rounded-xl border border-emerald-100 bg-white p-2 shadow-sm"
+      className="flex gap-2 overflow-x-auto rounded-xl border border-emerald-100 bg-white p-2 shadow-sm lg:flex-col lg:gap-1 lg:overflow-visible lg:p-3"
     >
+      <p className="hidden lg:block text-[10px] font-bold uppercase tracking-widest text-emerald-700/70 px-3 pt-1 pb-2">
+        Menú
+      </p>
+
       {tabs.map((tab) => {
         const activo = tab.exacto
           ? pathname === tab.href
@@ -88,17 +93,32 @@ export default function TabsNav({
             href={tab.href}
             aria-current={activo ? "page" : undefined}
             className={
-              "shrink-0 flex items-center gap-1.5 whitespace-nowrap rounded-lg px-4 py-2 text-sm font-semibold transition " +
+              "shrink-0 flex items-center gap-2 whitespace-nowrap rounded-lg px-4 py-2 text-sm font-semibold transition lg:px-3 lg:py-2.5 " +
               (activo
                 ? "bg-emerald-600 text-white shadow"
                 : "text-emerald-900 hover:bg-emerald-50")
             }
           >
-            <span aria-hidden="true">{tab.icono}</span>
+            <span aria-hidden="true" className="w-5 text-center">
+              {tab.icono}
+            </span>
             <span>{tab.label}</span>
           </Link>
         );
       })}
+
+      <div className="hidden lg:block border-t border-emerald-100 my-1" />
+
+      <Link
+        href={`/campeonatos/${campeonatoId}`}
+        target="_blank"
+        className="shrink-0 flex items-center gap-2 whitespace-nowrap rounded-lg px-4 py-2 text-sm font-semibold text-blue-700 hover:bg-blue-50 transition lg:px-3 lg:py-2.5"
+      >
+        <span aria-hidden="true" className="w-5 text-center">
+          🌐
+        </span>
+        <span>Ver página pública</span>
+      </Link>
     </nav>
   );
 }

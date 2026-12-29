@@ -17,6 +17,7 @@ export async function crearCampeonato(formData: FormData) {
   const nombre = formData.get("nombre") as string;
   const categoria = formData.get("categoria") as string;
   const descripcion = formData.get("descripcion") as string;
+  const lema = ((formData.get("lema") as string) ?? "").trim();
   const socio = formData.get("socio") as string;
   const provincia = formData.get("provincia") as string;
   const canton = formData.get("canton") as string;
@@ -26,6 +27,7 @@ export async function crearCampeonato(formData: FormData) {
     nombre,
     categoria,
     descripcion,
+    lema: lema || null,
     socio,
     provincia,
     canton,
