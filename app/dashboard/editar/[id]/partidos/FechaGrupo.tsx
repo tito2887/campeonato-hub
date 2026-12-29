@@ -2,7 +2,7 @@
 
 import { useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import html2canvas from "html2canvas-pro";
+import CompartirImagen from "@/components/CompartirImagen";
 import ResultadoForm from "../resultados/ResultadoForm";
 import { eliminarFecha } from "./actions";
 
@@ -76,7 +76,6 @@ export default function FechaGrupo({
 }) {
   const router = useRouter();
   const refImagen = useRef<HTMLDivElement>(null);
-  const [descargando, setDescargando] = useState(false);
   const [abierto, setAbierto] = useState(abiertoInicial);
   const [confirmandoEliminar, setConfirmandoEliminar] = useState(false);
   const [isPending, startTransition] = useTransition();
@@ -85,20 +84,6 @@ export default function FechaGrupo({
   const nombreGrupo = etiquetaGrupo ?? String(numeroGrupo);
 
   const jugados = partidos.filter((p) => p.jugado).length;
-
-  async function descargar() {
-    if (!refImagen.current) return;
-    setDescargando(true);
-    try {
-      const canvas = await html2canvas(refImagen.current, { backgroundColor: null, scale: 2 });
-      const link = document.createElement("a");
-      link.download = `${nombreCampeonato}-grupo-${nombreGrupo}-fecha-${numeroJornada}.png`;
-      link.href = canvas.toDataURL("image/png");
-      link.click();
-    } finally {
-      setDescargando(false);
-    }
-  }
 
   function manejarEliminarFecha() {
     startTransition(async () => {
@@ -199,7 +184,7 @@ export default function FechaGrupo({
             })}
           </div>
 
-          <div className="bg-emerald-50/50 px-4 py-2.5 flex items-center justify-between">
+          <div className="bg-emerald-50/50 px-4 py-2.5 flex items-center justify-between gap-2">
             {!confirmandoEliminar ? (
               <button
                 onClick={() => setConfirmandoEliminar(true)}
@@ -226,13 +211,18 @@ export default function FechaGrupo({
               </div>
             )}
 
-            <button
-              onClick={descargar}
-              disabled={descargando}
-              className="text-xs bg-emerald-700 text-white px-4 py-1.5 rounded-full hover:bg-emerald-800 disabled:opacity-50"
-            >
-              {descargando ? "Generando..." : "Descargar imagen"}
-            </button>
+            <CompartirImagen
+              compacto
+              etiquetaBoton="📲 Compartir imagen"
+              titulo={"Grupo " + nombreGrupo + " · Fecha " + numeroJornada}
+              nombreArchivo={
+                nombreCampeonato + "-grupo-" + nombreGrupo + "-fecha-" + numeroJornada
+              }
+              textoCompartir={
+                nombreCampeonato + ": Grupo " + nombreGrupo + ", Fecha " + numeroJornada
+              }
+              getElemento={() => refImagen.current}
+            />
           </div>
 
           <div className="p-3 space-y-2 border-t border-emerald-100 bg-white">

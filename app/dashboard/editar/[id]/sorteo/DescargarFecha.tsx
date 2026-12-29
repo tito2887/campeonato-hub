@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
-import html2canvas from "html2canvas-pro";
+import CompartirImagen from "@/components/CompartirImagen";
 
 type EquipoRef = { nombre: string; escudo_url?: string | null } | null;
 
@@ -55,31 +55,21 @@ export default function DescargarFecha({
   numeroGrupo,
   numeroJornada,
   partidos,
+  etiquetaGrupo,
 }: {
   nombreCampeonato: string;
   numeroGrupo: number;
   numeroJornada: number;
   partidos: PartidoFecha[];
+  etiquetaGrupo?: string;
 }) {
   const refImagen = useRef<HTMLDivElement>(null);
-  const [descargando, setDescargando] = useState(false);
   const [abierto, setAbierto] = useState(false);
 
-  const jugados = partidos.filter((p) => p.jugado).length;
+  // "A" si el campeonato usa letras, "1" si usa números
+  const nombreGrupo = etiquetaGrupo ?? String(numeroGrupo);
 
-  async function descargar() {
-    if (!refImagen.current) return;
-    setDescargando(true);
-    try {
-      const canvas = await html2canvas(refImagen.current, { backgroundColor: null, scale: 2 });
-      const link = document.createElement("a");
-      link.download = `${nombreCampeonato}-grupo-${numeroGrupo}-fecha-${numeroJornada}.png`;
-      link.href = canvas.toDataURL("image/png");
-      link.click();
-    } finally {
-      setDescargando(false);
-    }
-  }
+  const jugados = partidos.filter((p) => p.jugado).length;
 
   return (
     <div className="border border-emerald-100 rounded-lg overflow-hidden">
@@ -101,7 +91,7 @@ export default function DescargarFecha({
           <div ref={refImagen} className="bg-white">
             <div className="bg-emerald-800 text-white px-4 py-3">
               <p className="text-[10px] uppercase tracking-wider text-emerald-200">
-                {nombreCampeonato} · Grupo {numeroGrupo}
+                {nombreCampeonato} · Grupo {nombreGrupo}
               </p>
               <p className="font-bold text-base">Fecha {numeroJornada}</p>
             </div>
@@ -168,13 +158,18 @@ export default function DescargarFecha({
           </div>
 
           <div className="bg-emerald-50/50 px-4 py-2.5 flex justify-end">
-            <button
-              onClick={descargar}
-              disabled={descargando}
-              className="text-xs bg-emerald-700 text-white px-4 py-1.5 rounded-full hover:bg-emerald-800 disabled:opacity-50"
-            >
-              {descargando ? "Generando..." : "Descargar imagen"}
-            </button>
+            <CompartirImagen
+              compacto
+              etiquetaBoton="📲 Compartir imagen"
+              titulo={"Grupo " + nombreGrupo + " · Fecha " + numeroJornada}
+              nombreArchivo={
+                nombreCampeonato + "-grupo-" + nombreGrupo + "-fecha-" + numeroJornada
+              }
+              textoCompartir={
+                nombreCampeonato + ": Grupo " + nombreGrupo + ", Fecha " + numeroJornada
+              }
+              getElemento={() => refImagen.current}
+            />
           </div>
         </div>
       )}

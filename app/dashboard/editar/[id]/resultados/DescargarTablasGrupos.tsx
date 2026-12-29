@@ -1,8 +1,8 @@
 "use client";
 
 import { useRef, useState } from "react";
-import html2canvas from "html2canvas-pro";
-import { calcularTabla, type Partido, type Puntos } from "./TablaPosiciones";
+import CompartirImagen from "@/components/CompartirImagen";
+import { calcularTabla, type Fila, type Partido, type Puntos } from "./TablaPosiciones";
 
 type Equipo = {
   id: string;
@@ -22,6 +22,24 @@ const MODELOS: { id: Modelo; nombre: string; lado: boolean }[] = [
   { id: "estadio", nombre: "Estadio", lado: true },
   { id: "minimal", nombre: "Minimal", lado: false },
   { id: "dorada", nombre: "Dorada", lado: false },
+];
+
+// Columnas de datos (sin contar los puntos, que cada modelo destaca a su manera)
+type Col = { titulo: string; valor: (f: Fila) => number };
+
+const COL_RESUMIDO: Col[] = [
+  { titulo: "PJ", valor: (f) => f.jj },
+  { titulo: "DIF", valor: (f) => f.dif },
+];
+
+const COL_COMPLETO: Col[] = [
+  { titulo: "PJ", valor: (f) => f.jj },
+  { titulo: "G", valor: (f) => f.jg },
+  { titulo: "E", valor: (f) => f.je },
+  { titulo: "P", valor: (f) => f.jp },
+  { titulo: "GF", valor: (f) => f.gf },
+  { titulo: "GC", valor: (f) => f.gc },
+  { titulo: "DIF", valor: (f) => f.dif },
 ];
 
 type Tam = "xs" | "sm" | "md" | "lg";
@@ -87,10 +105,11 @@ export default function DescargarTablasGrupos({
 }) {
   const [modeloActivo, setModeloActivo] = useState<Modelo>("clasica");
   const [seleccion, setSeleccion] = useState<"todos" | number>("todos");
-  const [descargando, setDescargando] = useState(false);
+  const [completo, setCompleto] = useState(true);
   const refImagen = useRef<HTMLDivElement>(null);
 
   const modelo = MODELOS.find((m) => m.id === modeloActivo) ?? MODELOS[0];
+  const cols = completo ? COL_COMPLETO : COL_RESUMIDO;
 
   const visibles =
     seleccion === "todos" ? grupos : grupos.filter((g) => g.numero === seleccion);
@@ -116,25 +135,12 @@ export default function DescargarTablasGrupos({
     return d.equiposDelGrupo.find((e) => e.id === id);
   }
 
-  async function descargar() {
-    if (!refImagen.current) return;
-    setDescargando(true);
-    try {
-      const canvas = await html2canvas(refImagen.current, { backgroundColor: null, scale: 2 });
-      const link = document.createElement("a");
-      const parte =
-        seleccion === "todos"
-          ? "todos-los-grupos"
-          : "grupo-" + (grupos.find((g) => g.numero === seleccion)?.etiqueta ?? seleccion);
-      link.download = nombreCampeonato + "-" + parte + "-" + modeloActivo + ".png";
-      link.href = canvas.toDataURL("image/png");
-      link.click();
-    } finally {
-      setDescargando(false);
-    }
-  }
-
   if (grupos.length === 0) return null;
+
+  const parteNombre =
+    seleccion === "todos"
+      ? "todos-los-grupos"
+      : "grupo-" + (grupos.find((g) => g.numero === seleccion)?.etiqueta ?? seleccion);
 
   const subtitulo =
     visibles.length === 1 ? "Clasificación - Grupo " + visibles[0].etiqueta : "Clasificación";
@@ -146,6 +152,10 @@ export default function DescargarTablasGrupos({
         ? "bg-blue-600 text-white border-blue-600"
         : "bg-emerald-700 text-white border-emerald-700"
       : "bg-white text-zinc-600 border-zinc-300 hover:bg-emerald-50");
+
+  // Texto pequeño de tamaño según cuántas columnas hay y si van lado a lado
+  const textoTabla = lado || completo ? "text-[11px]" : "text-xs";
+  const celdaNum = completo ? "py-2 px-0.5 text-center" : "py-2 px-1 text-center";
 
   // ---------------- MODELO 1: Clásica (lado a lado) ----------------
   function modeloClasica() {
@@ -166,21 +176,17 @@ export default function DescargarTablasGrupos({
                   Grupo {d.etiqueta}
                 </div>
               )}
-              <table className={"w-full " + (lado ? "text-[11px]" : "text-xs")}>
+              <table className={"w-full " + textoTabla}>
                 <thead>
                   <tr className="bg-emerald-50 text-emerald-800 text-[10px] uppercase">
                     <th className="py-2 px-1 text-left">Pos</th>
                     <th className="py-2 px-1 text-left">Equipo</th>
-                    <th className="py-2 px-1">Pts</th>
-                    <th className="py-2 px-1">PJ</th>
-                    {!lado && (
-                      <>
-                        <th className="py-2 px-1">G</th>
-                        <th className="py-2 px-1">E</th>
-                        <th className="py-2 px-1">P</th>
-                      </>
-                    )}
-                    <th className="py-2 px-1">DIF</th>
+                    <th className="py-2 px-0.5">Pts</th>
+                    {cols.map((c) => (
+                      <th key={c.titulo} className="py-2 px-0.5">
+                        {c.titulo}
+                      </th>
+                    ))}
                   </tr>
                 </thead>
                 <tbody>
@@ -192,21 +198,20 @@ export default function DescargarTablasGrupos({
                         </span>
                       </td>
                       <td className="py-2 px-1 font-medium">
-                        <Escudo equipo={buscar(d, fila.equipoId)} tam={lado ? "xs" : "sm"} />
+                        <Escudo
+                          equipo={buscar(d, fila.equipoId)}
+                          tam={lado || completo ? "xs" : "sm"}
+                        />
                         {fila.nombre}
                       </td>
-                      <td className="py-2 px-1 text-center font-bold text-emerald-700">
+                      <td className="py-2 px-0.5 text-center font-bold text-emerald-700">
                         {fila.pts}
                       </td>
-                      <td className="py-2 px-1 text-center">{fila.jj}</td>
-                      {!lado && (
-                        <>
-                          <td className="py-2 px-1 text-center">{fila.jg}</td>
-                          <td className="py-2 px-1 text-center">{fila.je}</td>
-                          <td className="py-2 px-1 text-center">{fila.jp}</td>
-                        </>
-                      )}
-                      <td className="py-2 px-1 text-center">{fila.dif}</td>
+                      {cols.map((c) => (
+                        <td key={c.titulo} className={celdaNum}>
+                          {c.valor(fila)}
+                        </td>
+                      ))}
                     </tr>
                   ))}
                 </tbody>
@@ -254,8 +259,8 @@ export default function DescargarTablasGrupos({
                     <Escudo equipo={buscar(d, fila.equipoId)} tam="md" margen={false} />
                     <div className="flex-1 min-w-0">
                       <p className="text-xs font-semibold leading-tight">{fila.nombre}</p>
-                      <p className="text-[10px] text-zinc-500">
-                        PJ {fila.jj} · DIF {fila.dif}
+                      <p className="text-[10px] text-zinc-500 leading-snug">
+                        {cols.map((c) => c.titulo + " " + c.valor(fila)).join(" · ")}
                       </p>
                     </div>
                     <span className="bg-blue-800 text-white text-sm font-bold rounded-lg px-2.5 py-1 shrink-0">
@@ -273,6 +278,7 @@ export default function DescargarTablasGrupos({
 
   // ---------------- MODELO 3: Estadio (lado a lado) ----------------
   function modeloEstadio() {
+    const ancho = completo ? "w-6" : "w-8";
     return (
       <div className="bg-green-800 text-white p-5">
         <div className="text-center border-b-2 border-yellow-300 pb-3 mb-4">
@@ -293,8 +299,11 @@ export default function DescargarTablasGrupos({
               <div>
                 <div className="flex items-center text-[10px] uppercase text-green-200 border-b border-green-600 pb-1 px-1">
                   <span className="flex-1">Equipo</span>
-                  <span className="w-7 text-center">PJ</span>
-                  <span className="w-8 text-center">DIF</span>
+                  {cols.map((c) => (
+                    <span key={c.titulo} className={ancho + " text-center"}>
+                      {c.titulo}
+                    </span>
+                  ))}
                   <span className="w-9 text-center text-yellow-300">Pts</span>
                 </div>
                 {d.filas.map((fila, i) => (
@@ -310,8 +319,11 @@ export default function DescargarTablasGrupos({
                       <Escudo equipo={buscar(d, fila.equipoId)} tam="xs" />
                       {fila.nombre}
                     </span>
-                    <span className="w-7 text-center text-xs">{fila.jj}</span>
-                    <span className="w-8 text-center text-xs">{fila.dif}</span>
+                    {cols.map((c) => (
+                      <span key={c.titulo} className={ancho + " text-center text-[11px]"}>
+                        {c.valor(fila)}
+                      </span>
+                    ))}
                     <span className="w-9 text-center text-yellow-300 font-extrabold text-base">
                       {fila.pts}
                     </span>
@@ -342,14 +354,17 @@ export default function DescargarTablasGrupos({
                   Grupo {d.etiqueta}
                 </p>
               )}
-              <table className="w-full text-xs">
+              <table className={"w-full " + (completo ? "text-[11px]" : "text-xs")}>
                 <thead>
                   <tr className="text-[10px] uppercase text-zinc-400 border-b border-zinc-300">
                     <th className="text-left py-1 w-6"></th>
                     <th className="text-left py-1">Equipo</th>
-                    <th className="py-1 w-10">PJ</th>
-                    <th className="py-1 w-10">DIF</th>
-                    <th className="py-1 w-10 text-zinc-900">Pts</th>
+                    {cols.map((c) => (
+                      <th key={c.titulo} className="py-1 px-0.5">
+                        {c.titulo}
+                      </th>
+                    ))}
+                    <th className="py-1 px-0.5 text-zinc-900">Pts</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -357,12 +372,17 @@ export default function DescargarTablasGrupos({
                     <tr key={fila.equipoId} className="border-b border-zinc-200">
                       <td className="py-2 text-zinc-400">{i + 1}</td>
                       <td className="py-2 font-medium">
-                        <Escudo equipo={buscar(d, fila.equipoId)} tam="sm" />
+                        <Escudo equipo={buscar(d, fila.equipoId)} tam={completo ? "xs" : "sm"} />
                         {fila.nombre}
                       </td>
-                      <td className="py-2 text-center text-zinc-600">{fila.jj}</td>
-                      <td className="py-2 text-center text-zinc-600">{fila.dif}</td>
-                      <td className="py-2 text-center font-black text-zinc-900">{fila.pts}</td>
+                      {cols.map((c) => (
+                        <td key={c.titulo} className="py-2 px-0.5 text-center text-zinc-600">
+                          {c.valor(fila)}
+                        </td>
+                      ))}
+                      <td className="py-2 px-0.5 text-center font-black text-zinc-900">
+                        {fila.pts}
+                      </td>
                     </tr>
                   ))}
                 </tbody>
@@ -376,6 +396,7 @@ export default function DescargarTablasGrupos({
 
   // ---------------- MODELO 5: Dorada (uno arriba y otro abajo) ----------------
   function modeloDorada() {
+    const ancho = completo ? "w-7" : "w-9";
     return (
       <div className="bg-yellow-50 text-zinc-900 p-5">
         <div className="text-center border-y-2 border-yellow-500 py-3 mb-5">
@@ -403,14 +424,27 @@ export default function DescargarTablasGrupos({
                     <Escudo equipo={buscar(d, lider.equipoId)} tam="lg" />
                     <div className="flex-1 min-w-0">
                       <p className="font-bold text-sm leading-tight">{lider.nombre}</p>
-                      <p className="text-[10px] uppercase tracking-wider text-yellow-800">
-                        Líder · PJ {lider.jj} · DIF {lider.dif}
+                      <p className="text-[10px] uppercase tracking-wider text-yellow-800 leading-snug">
+                        Líder · {cols.map((c) => c.titulo + " " + c.valor(lider)).join(" · ")}
                       </p>
                     </div>
-                    <div className="text-center shrink-0">
+                    <div className="text-center shrink-0 ml-2">
                       <p className="text-2xl font-black text-yellow-800 leading-none">{lider.pts}</p>
                       <p className="text-[9px] uppercase text-yellow-700">pts</p>
                     </div>
+                  </div>
+                )}
+
+                {resto.length > 0 && (
+                  <div className="flex items-center text-[10px] uppercase text-yellow-700 px-2 pb-1">
+                    <span className="w-8"></span>
+                    <span className="flex-1">Equipo</span>
+                    {cols.map((c) => (
+                      <span key={c.titulo} className={ancho + " text-center"}>
+                        {c.titulo}
+                      </span>
+                    ))}
+                    <span className="w-9 text-center">Pts</span>
                   </div>
                 )}
 
@@ -424,8 +458,11 @@ export default function DescargarTablasGrupos({
                       <Escudo equipo={buscar(d, fila.equipoId)} tam="sm" />
                       {fila.nombre}
                     </span>
-                    <span className="w-9 text-center text-zinc-600">{fila.jj}</span>
-                    <span className="w-9 text-center text-zinc-600">{fila.dif}</span>
+                    {cols.map((c) => (
+                      <span key={c.titulo} className={ancho + " text-center text-zinc-600"}>
+                        {c.valor(fila)}
+                      </span>
+                    ))}
                     <span className="w-9 text-center font-bold text-yellow-800">{fila.pts}</span>
                   </div>
                 ))}
@@ -458,11 +495,15 @@ export default function DescargarTablasGrupos({
       ? `Lado a lado: Grupo ${visibles[0].etiqueta} a la izquierda y Grupo ${visibles[1].etiqueta} a la derecha.`
       : `Uno arriba y otro abajo: Grupo ${visibles[0].etiqueta} primero y Grupo ${visibles[1].etiqueta} después.`;
 
+  const anchoVista = lado ? (completo ? "max-w-4xl" : "max-w-3xl") : completo ? "max-w-xl" : "max-w-lg";
+  const anchoMinimo = lado ? (completo ? " min-w-[820px]" : " min-w-[680px]") : "";
+
   return (
     <div className="border border-emerald-100 rounded-xl p-4 mt-8 bg-white">
-      <p className="text-sm font-semibold text-emerald-900">Descargar tabla de posiciones</p>
+      <p className="text-sm font-semibold text-emerald-900">Compartir tabla de posiciones</p>
       <p className="text-xs text-gray-500 mb-3">
-        Cada modelo tiene su propio diseño. Elige qué grupos van en la imagen y el modelo.
+        Cada modelo tiene su propio diseño. Elige qué grupos van en la imagen, qué datos y el
+        modelo, y luego compártela directo a WhatsApp o cópiala.
       </p>
 
       {grupos.length > 1 && (
@@ -488,6 +529,18 @@ export default function DescargarTablasGrupos({
         </div>
       )}
 
+      <div className="mb-3">
+        <p className="text-[11px] font-semibold text-zinc-500 mb-1">Datos</p>
+        <div className="flex flex-wrap gap-2">
+          <button onClick={() => setCompleto(true)} className={claseChip(completo, "azul")}>
+            Completo (PJ, G, E, P, GF, GC, DIF)
+          </button>
+          <button onClick={() => setCompleto(false)} className={claseChip(!completo, "azul")}>
+            Resumido (PJ, DIF)
+          </button>
+        </div>
+      </div>
+
       <div className="mb-1">
         <p className="text-[11px] font-semibold text-zinc-500 mb-1">Modelo</p>
         <div className="flex flex-wrap gap-2">
@@ -504,23 +557,19 @@ export default function DescargarTablasGrupos({
       </div>
       <p className="text-[11px] text-zinc-500 mb-4">{textoDisposicion}</p>
 
-      <div className={"overflow-x-auto " + (lado ? "max-w-3xl" : "max-w-lg")}>
-        <div
-          ref={refImagen}
-          className={"rounded-lg w-full overflow-hidden" + (lado ? " min-w-[680px]" : "")}
-        >
+      <div className={"overflow-x-auto " + anchoVista}>
+        <div ref={refImagen} className={"rounded-lg w-full overflow-hidden" + anchoMinimo}>
           {contenidoModelo()}
         </div>
       </div>
 
-      <div>
-        <button
-          onClick={descargar}
-          disabled={descargando}
-          className="mt-4 bg-emerald-700 text-white text-sm rounded-full px-5 py-2 hover:bg-emerald-800 disabled:opacity-50"
-        >
-          {descargando ? "Generando..." : "Descargar imagen"}
-        </button>
+      <div className="mt-4">
+        <CompartirImagen
+          titulo="Tabla de posiciones"
+          nombreArchivo={nombreCampeonato + "-" + parteNombre + "-" + modeloActivo}
+          textoCompartir={nombreCampeonato + ": tabla de posiciones"}
+          getElemento={() => refImagen.current}
+        />
       </div>
     </div>
   );

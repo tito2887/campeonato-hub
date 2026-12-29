@@ -32,6 +32,56 @@ export type Fila = {
   pts: number;
 };
 
+// Orden de la tabla (regla general del fútbol):
+//   1. Puntos
+//   2. Diferencia de goles
+//   3. Goles a favor
+//   4. Si siguen empatados: mini tabla solo con los partidos jugados entre ellos
+//      (puntos, diferencia y goles de esos partidos; cuenta ida y vuelta)
+//   5. Si aun así no se separan: orden alfabético (ese empate se resuelve por sorteo en persona)
+
+function mismoEmpate(a: Fila, b: Fila): boolean {
+  return a.pts === b.pts && a.dif === b.dif && a.gf === b.gf;
+}
+
+// Ordena un bloque de equipos empatados usando solo los partidos que jugaron entre ellos
+function resolverBloque(bloque: Fila[], partidos: Partido[], puntos: Puntos): Fila[] {
+  const ids = new Set(bloque.map((f) => f.equipoId));
+  const mini: Record<string, { pts: number; gf: number; gc: number }> = {};
+  for (const f of bloque) mini[f.equipoId] = { pts: 0, gf: 0, gc: 0 };
+
+  for (const p of partidos) {
+    if (!p.jugado || p.gol_local === null || p.gol_visitante === null) continue;
+    if (!ids.has(p.equipo_local_id) || !ids.has(p.equipo_visitante_id)) continue;
+
+    const l = mini[p.equipo_local_id];
+    const v = mini[p.equipo_visitante_id];
+    l.gf += p.gol_local;
+    l.gc += p.gol_visitante;
+    v.gf += p.gol_visitante;
+    v.gc += p.gol_local;
+
+    if (p.gol_local > p.gol_visitante) {
+      l.pts += puntos.puntos_victoria;
+      v.pts += puntos.puntos_derrota;
+    } else if (p.gol_local < p.gol_visitante) {
+      v.pts += puntos.puntos_victoria;
+      l.pts += puntos.puntos_derrota;
+    } else {
+      l.pts += puntos.puntos_empate;
+      v.pts += puntos.puntos_empate;
+    }
+  }
+
+  return [...bloque].sort(
+    (a, b) =>
+      mini[b.equipoId].pts - mini[a.equipoId].pts ||
+      mini[b.equipoId].gf - mini[b.equipoId].gc - (mini[a.equipoId].gf - mini[a.equipoId].gc) ||
+      mini[b.equipoId].gf - mini[a.equipoId].gf ||
+      a.nombre.localeCompare(b.nombre)
+  );
+}
+
 export function calcularTabla(equipos: Equipo[], partidos: Partido[], puntos: Puntos): Fila[] {
   const tabla: Record<string, Fila> = {};
 
@@ -86,54 +136,24 @@ export function calcularTabla(equipos: Equipo[], partidos: Partido[], puntos: Pu
     fila.dif = fila.gf - fila.gc;
   }
 
-  // Orden base: Puntos -> Victorias -> Diferencia de gol -> Goles a favor
-  const ordenada = Object.values(tabla).sort(
-    (a, b) => b.pts - a.pts || b.jg - a.jg || b.dif - a.dif || b.gf - a.gf
+  // Orden base: puntos -> diferencia de gol -> goles a favor
+  const base = Object.values(tabla).sort(
+    (a, b) => b.pts - a.pts || b.dif - a.dif || b.gf - a.gf || a.nombre.localeCompare(b.nombre)
   );
 
-  // Desempate por conflicto directo: si exactamente 2 equipos quedan
-  // totalmente empatados en pts/victorias/dif/gf, se revisa el resultado
-  // entre ellos dos antes de dejarlos en ese orden.
-  for (let i = 0; i < ordenada.length - 1; i++) {
-    const actual = ordenada[i];
-    const siguiente = ordenada[i + 1];
+  // Los grupos de equipos que siguen empatados se separan con la mini tabla entre ellos
+  const resultado: Fila[] = [];
+  let i = 0;
+  while (i < base.length) {
+    let j = i + 1;
+    while (j < base.length && mismoEmpate(base[i], base[j])) j++;
 
-    const empatados =
-      actual.pts === siguiente.pts &&
-      actual.jg === siguiente.jg &&
-      actual.dif === siguiente.dif &&
-      actual.gf === siguiente.gf;
-
-    if (!empatados) continue;
-
-    const enfrentamiento = partidos.find(
-      (p) =>
-        p.jugado &&
-        ((p.equipo_local_id === actual.equipoId && p.equipo_visitante_id === siguiente.equipoId) ||
-          (p.equipo_local_id === siguiente.equipoId && p.equipo_visitante_id === actual.equipoId))
-    );
-
-    if (!enfrentamiento || enfrentamiento.gol_local === null || enfrentamiento.gol_visitante === null) {
-      continue;
-    }
-
-    const golesActual =
-      enfrentamiento.equipo_local_id === actual.equipoId
-        ? enfrentamiento.gol_local
-        : enfrentamiento.gol_visitante;
-    const golesSiguiente =
-      enfrentamiento.equipo_local_id === siguiente.equipoId
-        ? enfrentamiento.gol_local
-        : enfrentamiento.gol_visitante;
-
-    if (golesSiguiente > golesActual) {
-      // El equipo de abajo le ganó el cruce directo al de arriba: se intercambian
-      ordenada[i] = siguiente;
-      ordenada[i + 1] = actual;
-    }
+    const bloque = base.slice(i, j);
+    resultado.push(...(bloque.length > 1 ? resolverBloque(bloque, partidos, puntos) : bloque));
+    i = j;
   }
 
-  return ordenada;
+  return resultado;
 }
 
 export default function TablaPosiciones({

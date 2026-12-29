@@ -3,6 +3,7 @@
 import { useState, useTransition, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { fijarDiaDeGrupo } from "./actions";
+import TarjetasFecha, { type PartidoTarjeta } from "./TarjetasFecha";
 
 export type GrupoDeFecha = {
   grupo: number;
@@ -10,6 +11,7 @@ export type GrupoDeFecha = {
   totalPartidos: number;
   fechaComun: string | null; // el día si todos los partidos del grupo ya comparten el mismo
   contenido: ReactNode;
+  partidos: PartidoTarjeta[]; // datos para armar la imagen de la fecha
 };
 
 export type FechaCalendario = {
@@ -58,7 +60,7 @@ function BloqueGrupo({
         </span>
       </div>
 
-      <div className="px-4 py-3 border-b border-zinc-100 bg-amber-50/60 flex flex-wrap items-center gap-2">
+      <div className="px-4 py-3 border-b border-zinc-100 bg-amber-50 flex flex-wrap items-center gap-2">
         <label className="text-xs font-semibold text-zinc-700">Día de este grupo:</label>
         <input
           type="date"
@@ -90,14 +92,17 @@ function BloqueGrupo({
 
 export default function SelectorFecha({
   campeonatoId,
+  nombreCampeonato,
   fechas,
   inicial,
 }: {
   campeonatoId: string;
+  nombreCampeonato: string;
   fechas: FechaCalendario[];
   inicial: number;
 }) {
   const [elegida, setElegida] = useState(inicial);
+  const [mostrarImagen, setMostrarImagen] = useState(false);
   const actual = fechas.find((f) => f.jornada === elegida) ?? fechas[0];
 
   if (fechas.length === 0 || !actual) return null;
@@ -140,6 +145,29 @@ export default function SelectorFecha({
           />
         ))}
       </div>
+
+      <div className="pt-1">
+        <button
+          type="button"
+          onClick={() => setMostrarImagen((v) => !v)}
+          className="bg-blue-600 text-white text-sm font-bold rounded-full px-5 py-2 hover:bg-blue-700"
+        >
+          {mostrarImagen ? "Ocultar imagen de la fecha" : `🖼️ Crear imagen de la Fecha ${actual.jornada}`}
+        </button>
+      </div>
+
+      {mostrarImagen && (
+        <TarjetasFecha
+          key={actual.jornada}
+          nombreCampeonato={nombreCampeonato}
+          jornada={actual.jornada}
+          grupos={actual.grupos.map((g) => ({
+            etiqueta: g.etiqueta,
+            dia: g.fechaComun,
+            partidos: g.partidos,
+          }))}
+        />
+      )}
     </section>
   );
 }

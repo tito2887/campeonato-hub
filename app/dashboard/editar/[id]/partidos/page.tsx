@@ -100,6 +100,23 @@ export default async function PartidosPage({
               etiquetaGrupo={etiqueta}
             />
           ),
+          // Datos sencillos para las imágenes de la fecha
+          partidos: partidosDelGrupo.map((p: any) => ({
+            id: p.id as string,
+            jugado: Boolean(p.jugado),
+            golLocal: (p.gol_local ?? null) as number | null,
+            golVisitante: (p.gol_visitante ?? null) as number | null,
+            fecha: (p.fecha ?? null) as string | null,
+            hora: (p.hora ?? null) as string | null,
+            local: {
+              nombre: (p.equipo_local?.nombre ?? "Por definir") as string,
+              escudo: (p.equipo_local?.escudo_url ?? null) as string | null,
+            },
+            visitante: {
+              nombre: (p.equipo_visitante?.nombre ?? "Por definir") as string,
+              escudo: (p.equipo_visitante?.escudo_url ?? null) as string | null,
+            },
+          })),
         };
       });
 
@@ -133,6 +150,7 @@ export default async function PartidosPage({
         <div className="mb-10">
           <SelectorFecha
             campeonatoId={campeonatoId}
+            nombreCampeonato={nombreCampeonato}
             fechas={fechas}
             inicial={jornadaInicial}
           />
