@@ -283,7 +283,12 @@ export default function VistaPublica({
   partidos,
   estiloGrupos,
 }: {
-  campeonato: { nombre: string; descripcion: string | null; socio: string | null };
+  campeonato: {
+    nombre: string;
+    descripcion: string | null;
+    lema?: string | null;
+    socio: string | null;
+  };
   puntos: { puntos_victoria: number; puntos_empate: number; puntos_derrota: number };
   equipos: EquipoPublico[];
   partidos: PartidoPublico[];
@@ -357,7 +362,8 @@ export default function VistaPublica({
   }
 
   function compartirWhatsApp() {
-    const texto = `${campeonato.nombre}: sigue la tabla y los partidos aquí ${window.location.href}`;
+    const lema = campeonato.lema ? `\n"${campeonato.lema}"\n` : " ";
+    const texto = `⚽ ${campeonato.nombre}${lema}Mira la tabla, los resultados y los próximos partidos aquí: ${window.location.href}`;
     window.open(`https://wa.me/?text=${encodeURIComponent(texto)}`, "_blank", "noopener");
   }
 
@@ -394,8 +400,13 @@ export default function VistaPublica({
             ⚽ Campeonato
           </p>
           <h1 className="text-2xl sm:text-3xl font-bold leading-tight mt-1">{campeonato.nombre}</h1>
+          {campeonato.lema && (
+            <p className="text-base sm:text-lg italic text-yellow-200 mt-2 leading-snug">
+              “{campeonato.lema}”
+            </p>
+          )}
           {campeonato.descripcion && (
-            <p className="text-sm text-emerald-50 mt-1">{campeonato.descripcion}</p>
+            <p className="text-sm text-emerald-50 mt-2">{campeonato.descripcion}</p>
           )}
           <div className="flex flex-wrap gap-2 mt-4 text-xs">
             <span className="bg-white/20 rounded-full px-3 py-1">👥 {equipos.length} equipos</span>

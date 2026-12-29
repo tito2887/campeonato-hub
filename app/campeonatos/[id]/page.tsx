@@ -1,7 +1,40 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase-server";
 import VistaPublica, { type EquipoPublico, type PartidoPublico } from "./VistaPublica";
+
+// Lo que se ve cuando se pega el enlace en WhatsApp (título y frase del torneo)
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ id: string }>;
+}): Promise<Metadata> {
+  const { id } = await params;
+  const supabase = await createClient();
+
+  const { data } = await supabase
+    .from("campeonatos")
+    .select("nombre, lema, descripcion")
+    .eq("id", id)
+    .single();
+
+  if (!data) return { title: "Campeonato" };
+
+  const descripcion =
+    (data.lema as string | null) ||
+    (data.descripcion as string | null) ||
+    "Mira la tabla, los resultados y los próximos partidos.";
+
+  return {
+    title: `${data.nombre} | Campeonato Hub`,
+    description: descripcion,
+    openGraph: {
+      title: data.nombre as string,
+      description: descripcion,
+    },
+  };
+}
 
 // Página pública de un campeonato: se abre con el enlace, sin iniciar sesión.
 export default async function CampeonatoPublicoPage({
@@ -19,7 +52,7 @@ export default async function CampeonatoPublicoPage({
   const { data: campeonato } = await supabase
     .from("campeonatos")
     .select(
-      "id, nombre, descripcion, socio, organizador_id, estilo_grupos, puntos_victoria, puntos_empate, puntos_derrota"
+      "id, nombre, descripcion, lema, socio, organizador_id, estilo_grupos, puntos_victoria, puntos_empate, puntos_derrota"
     )
     .eq("id", id)
     .single();
@@ -87,9 +120,7 @@ export default async function CampeonatoPublicoPage({
       {puedeGestionar && (
         <div className="bg-emerald-700 text-white">
           <div className="max-w-5xl mx-auto px-4 sm:px-6 py-2.5 flex flex-wrap items-center gap-x-4 gap-y-2">
-            <p className="text-sm font-medium flex-1 min-w-[200px]">
-              Estás viendo el campeonato como lo ven los hinchas.
-            </p>
+            <p className="text-sm font-medium flex-1 min-w-[200px]">Así lo ven los hinchas.</p>
             <div className="flex flex-wrap gap-2">
               <Link
                 href={base}
@@ -118,6 +149,7 @@ export default async function CampeonatoPublicoPage({
         campeonato={{
           nombre: campeonato.nombre as string,
           descripcion: (campeonato.descripcion ?? null) as string | null,
+          lema: ((campeonato as any).lema ?? null) as string | null,
           socio: (campeonato.socio ?? null) as string | null,
         }}
         puntos={{
