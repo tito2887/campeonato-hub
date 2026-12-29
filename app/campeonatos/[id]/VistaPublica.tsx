@@ -198,7 +198,7 @@ function TarjetaPartido({
         {partido.llave && <span>{partido.llave}</span>}
         {!partido.jugado && (
           <span className="capitalize">
-            📅 {dia ? `${dia}${hora ? ` · ${hora}` : ""}` : "Día y hora por definir"}
+            📅 {dia ? `${dia}${hora ? ` · ${hora}` : ""}` : "Por definir"}
           </span>
         )}
         {partido.jugado && dia && <span className="capitalize">{dia}</span>}
@@ -402,7 +402,6 @@ export default function VistaPublica({
             <span className="bg-white/20 rounded-full px-3 py-1">
               ✅ {jugados} de {partidos.length} partidos jugados
             </span>
-            <span className="bg-white/20 rounded-full px-3 py-1">🔄 Se actualiza solo</span>
           </div>
           <div className="flex flex-wrap gap-2 mt-4">
             <button
@@ -492,7 +491,7 @@ export default function VistaPublica({
         {/* Tabla */}
         {pestana === "tabla" &&
           (gruposNumeros.length === 0 ? (
-            <Vacio texto="Todavía no se armaron los grupos de este campeonato." />
+            <Vacio texto="Los grupos aún no están armados." />
           ) : (
             <div className="space-y-4">
               {gruposVisibles.map((g) => {
@@ -522,8 +521,8 @@ export default function VistaPublica({
                 );
               })}
               <p className="text-xs text-zinc-500">
-                PJ: partidos jugados · G: ganados · E: empatados · P: perdidos · GF: goles a favor ·
-                GC: goles en contra · DIF: diferencia de gol · Pts: puntos
+                PJ jugados · G ganados · E empatados · P perdidos · GF goles a favor · GC goles en
+                contra · DIF diferencia · Pts puntos
               </p>
             </div>
           ))}
@@ -531,7 +530,7 @@ export default function VistaPublica({
         {/* Resultados */}
         {pestana === "resultados" &&
           (resultados.length === 0 ? (
-            <Vacio texto="Todavía no hay resultados con estos filtros." />
+            <Vacio texto="Todavía no hay resultados." />
           ) : (
             <div className="space-y-5">
               {resultados.map((bloque) => (
@@ -557,7 +556,7 @@ export default function VistaPublica({
         {/* Próximos encuentros */}
         {pestana === "proximos" &&
           (proximos.length === 0 ? (
-            <Vacio texto="No hay próximos encuentros con estos filtros." />
+            <Vacio texto="No hay próximos partidos." />
           ) : (
             <div className="space-y-5">
               {proximosVisibles.map((bloque) => (
@@ -582,7 +581,7 @@ export default function VistaPublica({
                   onClick={() => setVerTodosProximos(true)}
                   className="w-full text-sm font-semibold border border-emerald-300 text-emerald-800 bg-white rounded-xl py-2 hover:bg-emerald-50"
                 >
-                  Ver todas las jornadas pendientes
+                  Ver más jornadas
                 </button>
               )}
             </div>
@@ -591,7 +590,7 @@ export default function VistaPublica({
         {/* Eliminatoria */}
         {pestana === "eliminatoria" &&
           (fasesEliminatoria.length === 0 ? (
-            <Vacio texto="La fase eliminatoria todavía no está armada." />
+            <Vacio texto="La eliminatoria aún no está armada." />
           ) : (
             <div className="space-y-5">
               {fasesEliminatoria.map((fase) => (
@@ -613,31 +612,28 @@ export default function VistaPublica({
         {/* Equipos */}
         {pestana === "equipos" &&
           (equipos.length === 0 ? (
-            <Vacio texto="Todavía no hay equipos inscritos en este campeonato." />
+            <Vacio texto="Todavía no hay equipos." />
           ) : (
-            <div>
-              <p className="text-xs text-zinc-500 mb-3">Toca un equipo para ver sus resultados.</p>
-              <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
-                {equiposOrdenados.map((e) => (
-                  <button
-                    key={e.id}
-                    onClick={() => {
-                      setEquipoFiltro(e.id);
-                      setGrupoFiltro(null);
-                      setPestana("resultados");
-                    }}
-                    className="bg-white border border-zinc-200 rounded-2xl p-3 flex flex-col items-center gap-2 text-center shadow-sm hover:border-emerald-400 hover:shadow"
-                  >
-                    <Escudo equipo={e} tam={64} />
-                    <span className="text-sm font-semibold leading-tight">{e.nombre}</span>
-                    {e.grupo !== null && (
-                      <span className="text-xs bg-emerald-50 text-emerald-700 rounded-full px-2 py-0.5">
-                        {nombreGrupo(e.grupo, estiloGrupos)}
-                      </span>
-                    )}
-                  </button>
-                ))}
-              </div>
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+              {equiposOrdenados.map((e) => (
+                <button
+                  key={e.id}
+                  onClick={() => {
+                    setEquipoFiltro(e.id);
+                    setGrupoFiltro(null);
+                    setPestana("resultados");
+                  }}
+                  className="bg-white border border-zinc-200 rounded-2xl p-3 flex flex-col items-center gap-2 text-center shadow-sm hover:border-emerald-400 hover:shadow"
+                >
+                  <Escudo equipo={e} tam={64} />
+                  <span className="text-sm font-semibold leading-tight">{e.nombre}</span>
+                  {e.grupo !== null && (
+                    <span className="text-xs bg-emerald-50 text-emerald-700 rounded-full px-2 py-0.5">
+                      {nombreGrupo(e.grupo, estiloGrupos)}
+                    </span>
+                  )}
+                </button>
+              ))}
             </div>
           ))}
 
