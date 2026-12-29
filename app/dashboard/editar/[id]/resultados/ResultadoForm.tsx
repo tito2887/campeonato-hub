@@ -5,6 +5,8 @@ import { guardarFechaHora, guardarResultado } from "./actions";
 import DescargarResultado from "./DescargarResultado";
 import TandaPenales from "../eliminatoria/TandaPenales";
 
+type EquipoRef = { nombre: string; escudo_url?: string | null } | null;
+
 type Partido = {
   id: string;
   grupo: number | null;
@@ -13,8 +15,8 @@ type Partido = {
   gol_visitante: number | null;
   equipo_local_id?: string;
   equipo_visitante_id?: string;
-  equipo_local: { nombre: string } | null;
-  equipo_visitante: { nombre: string } | null;
+  equipo_local: EquipoRef;
+  equipo_visitante: EquipoRef;
   vuelta: string | null;
   fecha: string | null;
   hora: string | null;
@@ -184,7 +186,7 @@ export default function ResultadoForm({
               onClick={() => setMostrarDescarga(true)}
               className="text-xs text-blue-600 hover:underline"
             >
-              📸 Ver imagen de este resultado
+              📸 Crear imagen de este resultado
             </button>
           ) : (
             <DescargarResultado
@@ -194,6 +196,7 @@ export default function ResultadoForm({
               golLocal={partido.gol_local}
               golVisitante={partido.gol_visitante}
               vuelta={partido.vuelta}
+              onCerrar={() => setMostrarDescarga(false)}
             />
           )}
         </div>
